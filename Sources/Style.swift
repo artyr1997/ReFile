@@ -69,8 +69,12 @@ final class Lang {
 
     // four characters each, as the English words are four letters
     private let words: [String: String] = [
-        "COLM": "縦列表示",
-        "LIST": "一覧表示",
+        "FAVO FOLDER": "お気に入",
+        "TAGS": "印を付与",
+        "FEEL": "感覚",
+        "BODY": "身体",
+        "MIND": "精神",
+        "SOUL": "魂",
         "INFO": "詳細情報",
         "DEL": "削除する",
         "SONG": "楽曲一覧",
@@ -125,6 +129,9 @@ final class Lang {
         "Row above": "上に行を追加", "Row below": "下に行を追加", "Column left": "左に列を追加", "Column right": "右に列を追加",
         "Delete row": "行を削除", "Delete column": "列を削除", "Sort A → Z": "昇順に並べる", "Sort Z → A": "降順に並べる", "Undo": "取り消す", "Redo": "やり直す", "Cut": "切り取り", "Copy": "コピー", "Paste": "貼り付け",
         "Info": "情報",
+        "The folder a favourite, or no more": "フォルダをお気に入りに（もう一度で外す）",
+        "Mark it with a shape (again: off)": "形で印を付ける（もう一度で外す）",
+        "Nothing bears this shape.": "この形の印はまだありません。",
         "Move to Trash": "ゴミ箱に入れる",
         "Kind": "種類",
         "Items": "項目数",

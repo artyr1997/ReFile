@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "newWindow": .init(45, "n"), "allInside": .init(36, "\r", .shift), "up": .init(126, "\u{F700}", []),
             "down": .init(125, "\u{F701}", []), "left": .init(123, "\u{F702}", []), "right": .init(124, "\u{F703}", []),
             "enter": .init(36, "\r", []), "search": .init(44, "/", []), "columns": .init(8, "c", []),
-            "list": .init(37, "l", []), "sortName": .init(18, "1", [.control, .command]), "sortKind": .init(19, "2", [.control, .command]),
+            "list": .init(37, "l", []), "favourite": .init(3, "f", []), "tag": .init(17, "t", []), "sortName": .init(18, "1", [.control, .command]), "sortKind": .init(19, "2", [.control, .command]),
             "sortDate": .init(20, "3", [.control, .command]), "sortSize": .init(21, "4", [.control, .command]), "newFolder": .init(45, "n", []),
             "info": .init(34, "i", []), "trash": .init(51, "\u{7F}", []), "folder": .init(18, "1", []),
             "songs": .init(19, "2", []), "radio": .init(20, "3", []), "space": .init(49, " ", []),

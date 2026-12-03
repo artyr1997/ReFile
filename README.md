@@ -26,6 +26,7 @@
 ## What it does
 
 - **Columns and lists**: Folders side by side, or one list with sizes and dates.
+- **Favourites and tags**: Favourite folders down the left side; files and folders marked with ReNote's four shapes down the right, a click on a shape lists all that bear it.
 - **Texts**: A text opened is written in where it lies.
 - **Books and pictures**: Pictures, PDFs, comics (CBZ, CBR) and EPUBs, page by page; manga right to left.
 - **Tables**: A CSV as a table: cells written in, sorted, rows and columns added, copied to Numbers and back.
@@ -62,6 +63,8 @@ Native Swift and AppKit. Runs on **macOS 13 Ventura or later**, on Apple silicon
 | ← | the folder above |
 | / | search |
 | C / L | columns / list |
+| F | the folder a favourite (FAVO), or no more |
+| T, then 1–4 | mark it with a shape (TAGS): Feel ◇, Body □, Mind ⬠, Soul ○ |
 | ⌃⌘1 – 4 | sort: name, kind, date, size |
 | N | new folder |
 | I | info |
