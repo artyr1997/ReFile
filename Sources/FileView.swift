@@ -691,6 +691,8 @@ final class FileView: Flipped {
             sides["TAGS"]!.enabled = current != nil
             sides["INFO"]!.isHidden = false
             novaFolder.isHidden = false
+            favourites.isHidden = false
+            tagged.isHidden = false
             fillColumns()
         }
     }
