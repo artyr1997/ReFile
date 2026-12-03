@@ -675,6 +675,9 @@ final class FileView: Flipped {
         if home.hasPrefix("top") || home.hasPrefix("bottom") {
             let c = Arrange.corner(left: home.hasSuffix("Left"), top: home.hasPrefix("top"))
             at = (c.top ? "top" : "bottom") + (c.left ? "Left" : "Right")
+        } else if Arrange.sidesTraded {
+            // the middle ones on the other side, the sides traded
+            at = home == "midLeft" ? "midRight" : "midLeft"
         }
         let left = at.hasSuffix("Left")
         // on the buttons' column, as far from the edge as from what is shown
