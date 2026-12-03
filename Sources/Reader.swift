@@ -376,14 +376,14 @@ final class Reader: Flipped, WKNavigationDelegate {
         manga.isHidden = full || !paged || small
         if small { back.isHidden = true; nextBook.isHidden = true; fullButton.isHidden = true }
         let tw = small ? W - 200 : W * 0.5
-        titleLabel.frame = NSRect(x: (W - tw) / 2, y: small ? 8 : Spacing.band(H) - 16, width: tw, height: 32)
+        titleLabel.frame = NSRect(x: (W - tw) / 2, y: small ? 8 : Spacing.titleLine(H) - 16, width: tw, height: 32)
         // the corners, as the other side buttons: BACK and NEXT at the top, MANG and FULL at the bottom
         for (b, left, top) in [(back, true, true), (nextBook, false, true), (manga, true, false), (fullButton, false, false)] {
             b.top = true
             let h = b.intrinsicContentSize.height
             b.frame = Spacing.button(width: SideButton.width, height: h, left: left, top: top, W, H)
         }
-        let py = small ? H - 8 - 16 : H - Spacing.band(H) - 16
+        let py = small ? H - 8 - 16 : Spacing.footLine(H) - 16
         let lw: CGFloat = 120
         pageLabel.frame = NSRect(x: (W - lw) / 2, y: py + 6, width: lw, height: 22)
         prev.frame = NSRect(x: (W - lw) / 2 - 24 - 24, y: py, width: 24, height: 32)

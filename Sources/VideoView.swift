@@ -217,9 +217,9 @@ final class VideoView: Flipped {
         failed.frame = NSRect(x: 0, y: card.bounds.height / 2 - 12, width: card.bounds.width, height: 24)
         for v in [titleLabel, name, prev, next, back, fullButton] as [NSView] { v.isHidden = full }
         let tw = W * 0.6
-        titleLabel.frame = NSRect(x: (W - tw) / 2, y: Spacing.band(H) - 16, width: tw, height: 32)
+        titleLabel.frame = NSRect(x: (W - tw) / 2, y: Spacing.titleLine(H) - 16, width: tw, height: 32)
         let nw = min(W * 0.7 - 120, attributed(name.stringValue, Fonts.words(18)).size().width + 8)
-        let py = H - Spacing.band(H) - 16
+        let py = Spacing.footLine(H) - 16
         name.frame = NSRect(x: (W - nw) / 2, y: py, width: nw, height: 32)
         prev.frame = NSRect(x: name.frame.minX - 64 - 24, y: py, width: 24, height: 32)
         next.frame = NSRect(x: name.frame.maxX + 64, y: py, width: 24, height: 32)

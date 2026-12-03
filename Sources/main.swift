@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // the distances from the windows' edges, as set with ReDesk's keys
         Spacing.start()
+        Arrange.start()
         // keys of one's own, as set in ReDesk's keys popup (⌘/)
         OwnKeys.start(app: "ReFile", standard: [
             "newWindow": .init(45, "n"), "allInside": .init(36, "\r", .shift), "up": .init(126, "\u{F700}", []),

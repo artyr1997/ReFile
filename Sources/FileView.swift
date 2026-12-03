@@ -669,7 +669,13 @@ final class FileView: Flipped {
         }
     }
 
-    private func place(_ b: SideButton, _ at: String) {
+    private func place(_ b: SideButton, _ home: String) {
+        // where its corner has been moved to (Arrange); the middle ones stay on their side
+        var at = home
+        if home.hasPrefix("top") || home.hasPrefix("bottom") {
+            let c = Arrange.corner(left: home.hasSuffix("Left"), top: home.hasPrefix("top"))
+            at = (c.top ? "top" : "bottom") + (c.left ? "Left" : "Right")
+        }
         let left = at.hasSuffix("Left")
         // on the buttons' column, as far from the edge as from what is shown
         let x = left ? Spacing.column(W) - SideButton.width / 2 : W - Spacing.column(W) - SideButton.width / 2
@@ -702,7 +708,7 @@ final class FileView: Flipped {
 
         let titleW = small ? W - 200 : W * 0.5
         // the title's middle on its line, halfway between the top and the lists
-        titleLabel.frame = NSRect(x: (W - titleW) / 2, y: small ? 12 : Spacing.band(H) - 16, width: titleW, height: 32)
+        titleLabel.frame = NSRect(x: (W - titleW) / 2, y: small ? 12 : Spacing.titleLine(H) - 16, width: titleW, height: 32)
         titleLabel.isHidden = mode == .play
 
         // the lists: between the title and the search (in PLAY, between the search and the player), level with
@@ -744,8 +750,8 @@ final class FileView: Flipped {
         let searchW = small ? W - 200 : 360
         search.isHidden = mini || viewer != nil || reader != nil || video != nil
         search.frame = mode == .play
-            ? NSRect(x: (W - searchW) / 2, y: small ? 12 : Spacing.band(H) - 16, width: searchW, height: 32)
-            : NSRect(x: (W - searchW) / 2, y: small ? H - 8 - 32 : H - Spacing.band(H) - 16, width: searchW, height: 32)
+            ? NSRect(x: (W - searchW) / 2, y: small ? 12 : Spacing.titleLine(H) - 16, width: searchW, height: 32)
+            : NSRect(x: (W - searchW) / 2, y: small ? H - 8 - 32 : Spacing.footLine(H) - 16, width: searchW, height: 32)
 
         popup?.frame = bounds
     }

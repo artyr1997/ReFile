@@ -213,7 +213,7 @@ final class Viewer: Flipped, NSTextViewDelegate {
         let W = bounds.width, H = bounds.height
         let small = W < 760 || H < 560
         let titleW = small ? W - 200 : W * 0.5
-        titleLabel.frame = NSRect(x: (W - titleW) / 2, y: small ? 12 : Spacing.band(H) - 16, width: titleW, height: 32)
+        titleLabel.frame = NSRect(x: (W - titleW) / 2, y: small ? 12 : Spacing.titleLine(H) - 16, width: titleW, height: 32)
         let area = full ? bounds.insetBy(dx: 40, dy: 32)
             : small ? NSRect(x: 40, y: 52, width: W - 80, height: H - 104)
             : Spacing.content(W, H)
@@ -241,6 +241,6 @@ final class Viewer: Flipped, NSTextViewDelegate {
         }
         // a table's line under it lower, near the window's foot, as ReSurf's address
         // the line under it: its middle on the foot's line, halfway between what is shown and the bottom
-        foot.frame = small ? NSRect(x: 0, y: H - 8 - 30, width: W, height: 24) : NSRect(x: 0, y: H - Spacing.band(H) - 12, width: W, height: 24)
+        foot.frame = small ? NSRect(x: 0, y: H - 8 - 30, width: W, height: 24) : NSRect(x: 0, y: Spacing.footLine(H) - 12, width: W, height: 24)
     }
 }

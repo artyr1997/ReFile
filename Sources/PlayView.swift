@@ -338,7 +338,7 @@ final class PlayView: Flipped {
         } else {
             let pw = small ? W - 80 : min(560, W - 2 * (Spacing.inner(W) + 20))
             // the player's controls on the foot's line's level, under the songs
-            let bottom = small ? H - 14 : H - Spacing.band(H) + 18
+            let bottom = small ? H - 14 : Spacing.footLine(H) + 18
             let gap: CGFloat = small ? 6 : 10
             var y = bottom - 36
             layoutControls(NSRect(x: (W - controlsW) / 2, y: y, width: controlsW, height: 36))
