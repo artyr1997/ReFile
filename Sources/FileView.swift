@@ -3,7 +3,7 @@ import AppKit
 // ReFile: a quiet file browser. The main window is FILE (everything): the folder's items on the left, what the
 // chosen one holds on the right (columns, C), or one list with sizes and dates (L). FAVO (F) makes the folder a
 // favourite, TAGS (T) marks a file or folder with one of ReNote's shapes: the favourites run down the left side,
-// the tagged down the right under their shapes (Kept.swift). A file opens in a new window
+// the four shapes down the right (one clicked lists all that bear it) (Kept.swift). A file opens in a new window
 // of its own, in its mode, TEXT, VIEW (pictures and books) or PLAY (music and videos); a folder all inside
 // (⇧Enter, ⇧F / T / V / P) in a new window too, in that mode. Those windows keep to their folder.
 
@@ -135,7 +135,6 @@ final class FileView: Flipped {
         search.onChange = { [weak self] in self?.queried() }
         addSubview(search)
         favourites.pickPath = { [weak self] path in self?.navigate(path) }
-        tagged.pickPath = { [weak self] path in self?.go(to: path) }
         tagged.pickShape = { [weak self] shape in self?.showTagged(shape) }
         addSubview(favourites)
         addSubview(tagged)
@@ -809,18 +808,8 @@ final class FileView: Flipped {
     /// the side columns as they are kept
     private func fillColumns() {
         favourites.rows = Kept.favouriteEntries().map { .dash(path: $0.path, title: $0.name, on: tagShown == nil && $0.path == cwd) }
-        var rows: [SideColumn.Row] = []
-        for shape in Kept.shapes {
-            rows.append(.shape(shape, on: tagShown == shape))
-            rows += Kept.tagged(shape).map { .dash(path: $0.path, title: $0.name, on: $0.path == current?.path) }
-        }
-        tagged.rows = rows
-    }
-
-    /// a tagged one clicked: a folder opened, a file chosen in its folder
-    private func go(to path: String) {
-        guard let e = Files.entry(path) else { return }
-        if e.isDir { navigate(path) } else if let parent = Files.parent(path) { navigate(parent, select: e.name) }
+        // only the four shapes: one clicked lists all that bear it
+        tagged.rows = Kept.shapes.map { .shape($0, on: tagShown == $0) }
     }
 
     /// a shape clicked: all that bears it, listed here (← back to the folder)

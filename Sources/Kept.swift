@@ -2,7 +2,7 @@ import AppKit
 
 // Favourite folders (FAVO, F) and tags (TAGS, T): a file or a folder marked with one of ReNote's four shapes,
 // Feel a diamond, Body a square, Mind a pentagon, Soul a circle. Kept between launches, the same in every
-// window. The favourites run down one side of FILE's window, the tagged down the other, under their shapes.
+// window. The favourites run down one side of FILE's window, the four shapes down the other.
 
 enum Kept {
     static let changed = Notification.Name("ReFile.kept")
@@ -48,7 +48,7 @@ enum Kept {
 }
 
 /// A side column of FILE's window, as ReSurf's tabs: a dash for each folder or file (its name when pointed
-/// at), the one open long and strong; the tags' column has each shape over its own.
+/// at), the one open long and strong; the tags' column only the shapes.
 final class SideColumn: Flipped {
     enum Row {
         case shape(String, on: Bool)
