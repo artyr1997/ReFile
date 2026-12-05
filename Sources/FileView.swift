@@ -644,12 +644,11 @@ final class FileView: Flipped {
     }
 
     private func configureSides() {
-        for b in sides.values { b.isHidden = true }
+        // all put away, then those this window wants shown again; one whose word is being typed (a right
+        // click) stays, or the typing would end at once
+        for b in Array(sides.values) + [novaFolder, viewNova, viewFull] where b.editing == nil { b.isHidden = true }
         favourites.isHidden = true
         tagged.isHidden = true
-        novaFolder.isHidden = true
-        viewNova.isHidden = true
-        viewFull.isHidden = true
         let showing = viewer == nil && reader == nil && video == nil
         // a small window: no side buttons (in PLAY's FULL neither)
         guard showing, !small else { return }
