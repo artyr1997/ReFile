@@ -128,6 +128,7 @@ final class Viewer: Flipped, NSTextViewDelegate {
         titleLabel.stringValue = entry.name
         titleLabel.toolTip = entry.path
         addSubview(titleLabel)
+        Hints.mark(titleLabel, "Title", "What is open.")
         addSubview(image)
         addSubview(scroll)
         addSubview(foot)

@@ -58,6 +58,7 @@ final class VideoView: Flipped {
         failed.isHidden = true
         card.addSubview(failed)
         addSubview(titleLabel)
+        Hints.mark(titleLabel, "Title", "The film playing.")
         addSubview(name)
         prev.action = { [weak self] in self?.step(-1) }
         prev.toolTip = "Previous video (⇧←)"

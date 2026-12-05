@@ -54,6 +54,7 @@ final class Reader: Flipped, WKNavigationDelegate {
         titleLabel.stringValue = (Files.name(path) as NSString).deletingPathExtension
         titleLabel.toolTip = path
         addSubview(titleLabel)
+        Hints.mark(titleLabel, "Title", "The book open.")
         addSubview(stage)
         back.title = "Back to the folder (Esc)"
         back.action = { [weak self] in self?.close() }

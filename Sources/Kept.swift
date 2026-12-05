@@ -49,7 +49,7 @@ enum Kept {
 
 /// A side column of FILE's window, as ReSurf's tabs: a dash for each folder or file (its name when pointed
 /// at), the one open long and strong; the tags' column only the shapes.
-final class SideColumn: Flipped {
+final class SideColumn: Flipped, HintShaped {
     enum Row {
         case shape(String, on: Bool)
         case dash(path: String, title: String, on: Bool)
@@ -110,6 +110,13 @@ final class SideColumn: Flipped {
     }
 
     func index(_ p: NSPoint) -> Int? { rows.indices.first { rect($0).contains(p) } }
+
+    /// the rows, for the hints' frame
+    var hintRect: NSRect {
+        guard !rows.isEmpty else { return .zero }
+        let r = convert(rect(0).union(rect(rows.count - 1)), from: doc).intersection(bounds)
+        return NSRect(x: r.midX - 14, y: r.minY, width: 28, height: r.height)
+    }
 
     func draw() {
         for (i, row) in rows.enumerated() {
