@@ -31,6 +31,7 @@ final class FileWindow: NSWindow {
     override func accessibilitySubrole() -> NSAccessibility.Subrole? { .standardWindow }
 
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, !Words.renaming, Scale.key(event) { return }
         if event.type == .keyDown, !Words.renaming, main.key(event) { return }
         super.sendEvent(event)
     }

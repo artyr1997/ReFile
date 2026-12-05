@@ -45,18 +45,25 @@ enum Fonts {
         return f
     }
 
+    /// the side buttons' lettering: their size is the buttons' own (Scale.buttons), not the words'
+    static func side(_ size: CGFloat) -> NSFont {
+        font(noto, "noto", size, fallback: .systemFont(ofSize: size, weight: .light))
+    }
+
     /// the buttons' lettering
     static func buttons(_ size: CGFloat) -> NSFont {
-        font(noto, "noto", size, fallback: .systemFont(ofSize: size, weight: .light))
+        let size = size * Scale.text
+        return font(noto, "noto", size, fallback: .systemFont(ofSize: size, weight: .light))
     }
 
     /// the words
     static func words(_ size: CGFloat) -> NSFont {
-        font(mplus, "mplus", size, fallback: .systemFont(ofSize: size))
+        let size = size * Scale.text
+        return font(mplus, "mplus", size, fallback: .systemFont(ofSize: size))
     }
 
     /// a text's own lettering, of one width (the viewer, a text's page)
-    static func mono(_ size: CGFloat) -> NSFont { .monospacedSystemFont(ofSize: size, weight: .regular) }
+    static func mono(_ size: CGFloat) -> NSFont { .monospacedSystemFont(ofSize: size * Scale.text, weight: .regular) }
 }
 
 // ── the desk's language: ReDesk's Settings › Language (English or Japanese) ──
