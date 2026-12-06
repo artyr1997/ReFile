@@ -119,7 +119,6 @@ final class FileView: Flipped {
         Hints.mark(search, "Search", "Type, and only what is called so is shown.")
         Hints.mark(favourites, "Favourites", "Your favourite folders, a dash each, the open one longer. A click opens one; FAVO (F) adds the folder here.")
         Hints.mark(tagged, "Tags", "ReNote's four shapes. A click lists everything marked with it; TAGS (T) marks what is chosen.")
-        Hints.mark(marks, "Focus", "The diamond: this window has the focus. P: pinned to its place (⌃⌥P).")
         column.onSelect = { [weak self] i in self?.choose(i) }
         column.onOpen = { [weak self] i in self?.choose(i); self?.openEntry() }
         column.onMenu = { [weak self] i in self?.openActions(i) }
