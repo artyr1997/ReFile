@@ -782,6 +782,17 @@ final class FileView: Flipped {
             table.columns = [Column(), Column(width: 110, size: 14), Column(width: 220, size: 14)]
             table.columnGap = 24
         }
+        // a short window, much wider than tall: the names across; COLM's folder over what is in it
+        let short = H < 420 && W > H * 2
+        column.across = short
+        preview.list.across = short
+        table.across = short
+        if short {
+            let x = small ? 40 - 9.6 : Spacing.inner(W) - 9.6, w = W - 2 * x
+            column.frame = NSRect(x: x, y: top, width: w, height: max(0, listH / 2 - 4))
+            preview.frame = NSRect(x: x, y: top + listH / 2 + 4, width: w, height: max(0, listH / 2 - 4))
+            table.frame = NSRect(x: x, y: top, width: w, height: listH)
+        }
         preview.windowHeight = H
 
         // the search: at the bottom, as far from it as the title from the top; in PLAY, at the top (the title)

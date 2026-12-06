@@ -27,7 +27,7 @@ final class ListView: Flipped {
     private let doc = ListDoc()
 
     var lines: [Line] = [] { didSet { relayout() } }
-    var selected: Int? { didSet { doc.needsDisplay = true } }
+    var selected: Int? { didSet { doc.needsDisplay = true; needsDisplay = true } }
     /// the chosen one underlined (only in the column the keys move in)
     var underline = true { didSet { doc.needsDisplay = true } }
     var columns: [Column] = [Column()] { didSet { doc.needsDisplay = true } }
@@ -35,6 +35,13 @@ final class ListView: Flipped {
     var columnGap: CGFloat = 24
     var empty = "" { didSet { doc.needsDisplay = true } }
     var dim: CGFloat = 1 { didSet { alphaValue = dim } }
+    /// a short window: the names one after another across, row under row; a table's other columns (the
+    /// chosen one's) on a line under them
+    var across = false { didSet { if across != oldValue { needsLayout = true; needsDisplay = true } } }
+    private let acrossW: CGFloat = 200
+    private let acrossGap: CGFloat = 16
+    /// the line under the names, for the chosen one's other columns
+    private var detailH: CGFloat { across && columns.count > 1 ? 30 : 0 }
 
     var onSelect: ((Int) -> Void)?
     var onOpen: ((Int) -> Void)?
@@ -54,25 +61,53 @@ final class ListView: Flipped {
 
     override func layout() {
         super.layout()
-        scroll.frame = bounds
+        scroll.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(0, bounds.height - detailH))
         relayout()
     }
 
+    /// across: how many names to a row, and how wide each
+    private var perRow: Int { max(1, Int((scroll.contentSize.width - pad.width * 2 + columnGap) / (acrossW + columnGap))) }
+    private var cellW: CGFloat {
+        let k = CGFloat(perRow)
+        return max(0, (scroll.contentSize.width - pad.width * 2 - (k - 1) * columnGap) / k)
+    }
+
     private func relayout() {
-        let n = CGFloat(lines.count)
-        let h = pad.height * 2 + n * rowH + max(0, n - 1) * gap
+        let n = CGFloat(across ? (lines.count + perRow - 1) / perRow : lines.count)
+        let step = across ? acrossGap : gap
+        let h = pad.height * 2 + n * rowH + max(0, n - 1) * step
         doc.frame = NSRect(x: 0, y: 0, width: scroll.contentSize.width, height: max(h, scroll.contentSize.height))
         doc.needsDisplay = true
         scroll.update()
     }
 
     func rect(_ i: Int) -> NSRect {
-        NSRect(x: pad.width, y: pad.height + CGFloat(i) * (rowH + gap), width: max(0, doc.bounds.width - pad.width * 2), height: rowH)
+        if across {
+            let k = perRow, w = cellW
+            return NSRect(x: pad.width + CGFloat(i % k) * (w + columnGap), y: pad.height + CGFloat(i / k) * (rowH + acrossGap), width: w, height: rowH)
+        }
+        return NSRect(x: pad.width, y: pad.height + CGFloat(i) * (rowH + gap), width: max(0, doc.bounds.width - pad.width * 2), height: rowH)
     }
 
     func row(at p: NSPoint) -> Int? {
+        if across {
+            let r = Int(floor((p.y - pad.height + acrossGap / 2) / (rowH + acrossGap)))
+            let c = Int(floor((p.x - pad.width + columnGap / 2) / (cellW + columnGap)))
+            guard r >= 0, c >= 0, c < perRow else { return nil }
+            let i = r * perRow + c
+            return i < lines.count ? i : nil
+        }
         let i = Int((p.y - pad.height + gap / 2) / (rowH + gap))
         return i >= 0 && i < lines.count ? i : nil
+    }
+
+    /// across: the chosen one's other columns (a file's size and date), on the line under the names
+    override func draw(_ dirtyRect: NSRect) {
+        guard detailH > 0, let i = selected, i < lines.count else { return }
+        let rest = lines[i].cells.dropFirst().filter { !$0.isEmpty }
+        guard !rest.isEmpty else { return }
+        let s = attributed(rest.joined(separator: "   ·   "), Fonts.words(14), NSColor(white: 1, alpha: 0.8 * 0.6))
+        s.draw(at: NSPoint(x: pad.width, y: bounds.height - detailH + (detailH - s.size().height) / 2))
     }
 
     /// the row chosen kept in sight, clear of the faded edges
@@ -105,8 +140,8 @@ final class ListView: Flipped {
         for (i, line) in lines.enumerated() {
             let r = rect(i)
             guard r.intersects(dirty.insetBy(dx: 0, dy: -30)) else { continue }
-            let at = places(r.width)
-            for (c, text) in line.cells.enumerated() where c < columns.count {
+            let at = across ? [(x: CGFloat(0), w: r.width)] : places(r.width)
+            for (c, text) in line.cells.enumerated() where c < (across ? 1 : columns.count) {
                 let col = columns[c]
                 var x = r.minX + at[c].x
                 var w = at[c].w
