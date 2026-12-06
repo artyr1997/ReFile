@@ -31,6 +31,7 @@
 - **Books and pictures**: Pictures, PDFs, comics (CBZ, CBR) and EPUBs, page by page; manga right to left.
 - **Tables**: A CSV as a table: cells written in, sorted, rows and columns added, copied to Numbers and back.
 - **Music and radio**: Your library and internet radio, in the same window; shuffle, repeat, a queue, a mini player.
+- **Monolith**: with re: desk's Monolith (⌃⌥-), two ReFile windows side by side become one: the folder beside the file it shows (a picture, a text, a book, a film, the music); a file chosen in the list is shown beside it, and the list follows as the other steps on.
 
 ## Part of re: space
 
