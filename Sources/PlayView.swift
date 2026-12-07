@@ -2,7 +2,7 @@ import AppKit
 
 // PLAY: three views (1 / 2 / 3; no tabs shown): FOLDER (ReFile's own list, of music and videos only),
 // SONGS (every song of the music folder) and RADIO (genres and their stations); the player under them all,
-// < and > beside PLAY. A tiny window (or FULL, ⌘F) is the player alone, filling the window.
+// < and > beside PLAY. A tiny window (or FULL, ⌘F) is the player alone, filling the window; Esc brings the lists back.
 
 final class PlayView: Flipped {
     private weak var main: FileView?
@@ -463,6 +463,7 @@ final class PlayView: Flipped {
         // ⌘F: the player fills the window, or the lists come back
         if e.keyCode == 3 && mods == .command { setMini(!mini); return true }
         if mini {
+            if e.keyCode == 53 && mods.isEmpty { setMini(false); return true }
             if e.keyCode == 49 && mods.isEmpty { music.togglePlay(); return true }
             return false
         }

@@ -656,12 +656,8 @@ final class FileView: Flipped {
         let showing = viewer == nil && reader == nil && video == nil
         // a small window: no side buttons (in PLAY's FULL neither)
         guard showing, !small else { return }
-        if mode == .play && mini {
-            // the player filling the window: FULL, unframed, to bring the lists back
-            sides["FULL"]!.isHidden = false
-            sides["FULL"]!.chosen = false
-            return
-        }
+        // the player filling the window: nothing over it (Esc or ⌘F bring the lists back)
+        if mode == .play && mini { return }
         let hasFile = current.map { !$0.isDir } ?? false
         if own && mode == .play {
             sides["SONG"]!.isHidden = false
