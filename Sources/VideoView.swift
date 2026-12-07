@@ -31,10 +31,6 @@ final class VideoView: Flipped {
     private var restTimer: Timer?
     private var tracking: NSTrackingArea?
 
-    /// the film shown, and a word when it changes (Monolith: the list beside follows)
-    var path: String { paths[index] }
-    var onStep: (() -> Void)?
-
     init(paths: [String], start: Int, onClose: @escaping () -> Void) {
         self.paths = paths
         index = start
@@ -119,7 +115,6 @@ final class VideoView: Flipped {
         guard n >= 0, n < paths.count else { return }
         index = n
         load()
-        onStep?()
     }
 
     private func toggle() {

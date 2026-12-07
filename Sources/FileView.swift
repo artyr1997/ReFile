@@ -59,48 +59,6 @@ final class FileView: Flipped {
     private var video: VideoView?
     private(set) var play: PlayView?
     var pinned = false { didSet { marks.pinned = pinned } }
-    /// joined to another window (Monolith): no side buttons, no columns of favourites and tags
-    var joined = false { didSet { if joined != oldValue { apply() } } }
-
-    /// the file shown here: in the viewer, the reader, the film, or the music of a window opened for it
-    var shownPath: String? {
-        if let v = viewer { return v.entry.path }
-        if let r = reader { return r.path }
-        if let v = video { return v.path }
-        if mode == .play, opened?.path != nil, let t = Music.shared.track { return t.path }
-        return nil
-    }
-
-    /// Monolith: the file shown beside: its folder here, it chosen
-    func follow(_ path: String) {
-        guard current?.path != path else { return }
-        let dir = Files.parent(path) ?? path
-        if cwd != dir {
-            navigate(dir, select: Files.name(path))
-        } else if let i = visible.firstIndex(where: { $0.path == path }) {
-            selected = i
-            apply()
-            reveal()
-        }
-    }
-
-    /// Monolith: a file chosen in the list beside, shown here in place of what was
-    func showBeside(_ entry: Entry) {
-        guard !entry.isDir, entry.path != shownPath, let its = Files.mode(of: Files.kind(entry.name)) else { return }
-        let dir = Files.parent(entry.path) ?? entry.path
-        if cwd != dir { navigate(dir, select: entry.name) } else if let i = visible.firstIndex(of: entry) { selected = i }
-        closeShown()
-        mode = its
-        if its == .play { makePlay() }
-        if !openHere(entry) { apply() }
-    }
-
-    /// what is shown over the list put away: the viewer, the reader, the film
-    func closeShown() {
-        closeViewer()
-        if reader != nil { closeReader() }
-        if video != nil { closeVideo() }
-    }
 
 
     var W: CGFloat { bounds.width }
@@ -416,7 +374,6 @@ final class FileView: Flipped {
     func openEntry(_ entry: Entry? = nil) {
         guard let entry = entry ?? current else { return }
         if entry.isDir { return navigate(entry.path) }
-        if Ties.opened(self, entry) { return }
         guard let its = Files.mode(of: Files.kind(entry.name)) else { return Files.open(entry.path) }
         if opened?.path == nil && flat == nil {
             (NSApp.delegate as? AppDelegate)?.newWindow(from: window, opened: Opened(path: entry.path, mode: its))
@@ -447,7 +404,6 @@ final class FileView: Flipped {
             if kind == .video {
                 Music.shared.pauseForVideo()
                 let v = VideoView(paths: same.map(\.path), start: start) { [weak self] in self?.closeVideo() }
-                v.onStep = { [weak self] in if let self { Ties.shown(self) } }
                 v.frame = bounds
                 v.autoresizingMask = [.width, .height]
                 addSubview(v, positioned: .below, relativeTo: strip)
@@ -473,7 +429,6 @@ final class FileView: Flipped {
         reader = nil
         if let k = visible.firstIndex(where: { $0.path == next.path }) { selected = k }
         openHere(next)
-        Ties.shown(self)
     }
 
     private func closeReader() {
@@ -544,7 +499,6 @@ final class FileView: Flipped {
             selected = i
             apply()
         }
-        Ties.shown(self)
     }
 
     /// COLM: an item in the right column clicked: its folder stepped into, it chosen
@@ -556,7 +510,6 @@ final class FileView: Flipped {
     func choose(_ i: Int) {
         selected = i
         apply()
-        Ties.chosen(self)
     }
 
     private func move(_ delta: Int) {
@@ -565,7 +518,6 @@ final class FileView: Flipped {
         selected = (selected + delta + n) % n
         apply()
         reveal()
-        Ties.chosen(self)
     }
 
     private func reveal() {
@@ -703,7 +655,7 @@ final class FileView: Flipped {
         tagged.isHidden = true
         let showing = viewer == nil && reader == nil && video == nil
         // a small window: no side buttons (in PLAY's FULL neither)
-        guard showing, !small, !joined else { return }
+        guard showing, !small else { return }
         if mode == .play && mini {
             // the player filling the window: FULL, unframed, to bring the lists back
             sides["FULL"]!.isHidden = false
