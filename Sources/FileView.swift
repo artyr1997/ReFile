@@ -12,6 +12,8 @@ struct Opened {
     var path: String?
     var mode: Mode?
     var tree: String?
+    /// opened by FULL: filling the window from the start
+    var full = false
 }
 
 final class FileView: Flipped {
@@ -174,7 +176,9 @@ final class FileView: Flipped {
                 makePlay()
             }
             navigate(Files.parent(path) ?? path, select: Files.name(path))
-            if let entry = entries.first(where: { $0.path == path }), openHere(entry) {} else {
+            if let entry = entries.first(where: { $0.path == path }), openHere(entry) {
+                if opened?.full == true { reader?.fillWindow(); viewer?.fillWindow() }
+            } else {
                 // not one ReFile can show after all: the Mac's app then
                 Files.open(path)
                 if entries.first(where: { $0.path == path }) == nil { window?.close() }
@@ -928,6 +932,11 @@ final class FileView: Flipped {
     /// FULL (VIEW, TEXT): the one chosen opened filling the window (a book's pages, a picture, a text)
     private func openFull() {
         guard let entry = current, !entry.isDir else { return }
+        // a folder's window: a new one of its own, filling it at once
+        if opened?.path == nil && flat == nil, let its = Files.mode(of: Files.kind(entry.name)) {
+            (NSApp.delegate as? AppDelegate)?.newWindow(from: window, opened: Opened(path: entry.path, mode: its, full: true))
+            return
+        }
         openEntry(entry)
         reader?.fillWindow()
         viewer?.fillWindow()
