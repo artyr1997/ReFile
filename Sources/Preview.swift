@@ -191,7 +191,7 @@ final class Preview: Flipped {
     }
 
     private(set) var content = Content.none
-    let list = ListView()
+    let list = ListView.tagged()
     private let scroll = FadeScroll()
     private let doc = Flipped()
     private var thumbs: [Thumb] = []

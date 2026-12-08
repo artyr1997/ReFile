@@ -40,8 +40,8 @@ final class FileView: Flipped {
     // ── views ──
     private var sides: [String: SideButton] = [:]
     private let titleLabel = titleField()
-    let column = ListView()
-    let table = ListView()
+    let column = ListView.tagged()
+    let table = ListView.tagged()
     let preview = Preview()
     let search = Field(size: 18, align: .center)
     /// NOVA in FILE: a new folder here (N)

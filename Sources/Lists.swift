@@ -50,7 +50,16 @@ final class ListView: Flipped {
     var onMenu: ((Int) -> Void)?
 
     let rowH: CGFloat = 19.2
-    let pad = NSSize(width: 9.6, height: 6.4)
+    var pad: NSSize { NSSize(width: 9.6 + gutter, height: 6.4) }
+    /// room before the names for a tag's dashes: the list reaches that much further left than it is placed,
+    /// so the names stand where they would without it
+    var gutter: CGFloat = 0
+    /// a list of files and folders: room for their tags
+    static func tagged() -> ListView { let l = ListView(); l.gutter = 32; return l }
+    override var frame: NSRect {
+        get { super.frame }
+        set { super.frame = NSRect(x: newValue.minX - gutter, y: newValue.minY, width: newValue.width + gutter, height: newValue.height) }
+    }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -159,10 +168,9 @@ final class ListView: Flipped {
                         w -= 11
                     }
                     if let tag = line.tag {
-                        Kept.drawMorse(tag, mid: NSPoint(x: x + 10, y: r.minY + 10.5), width: 20, thick: 2,
+                        // in the margin before the name, the name where it stands
+                        Kept.drawMorse(tag, mid: NSPoint(x: x - 20, y: r.minY + 10.5), width: 20, thick: 2,
                                        color: NSColor(white: 1, alpha: 0.8 * 0.55 * line.alpha))
-                        x += 30
-                        w -= 30
                     }
                     if i == selected && underline {
                         attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue
