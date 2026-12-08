@@ -138,7 +138,7 @@ final class Lang {
         "Info": "情報",
         "The folder a favourite, or no more": "フォルダをお気に入りに（もう一度で外す）",
         "Mark it with a shape (again: off)": "形で印を付ける（もう一度で外す）",
-        "Nothing bears this shape.": "この形の印はまだありません。",
+        "Nothing bears this tag.": "この印はまだありません。",
         "Move to Trash": "ゴミ箱に入れる",
         "Kind": "種類",
         "Items": "項目数",

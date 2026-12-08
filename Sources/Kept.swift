@@ -1,14 +1,36 @@
 import AppKit
 
-// Favourite folders (FAVO, F) and tags (TAGS, T): a file or a folder marked with one of ReNote's four shapes,
-// Feel a diamond, Body a square, Mind a pentagon, Soul a circle. Kept between launches, the same in every
-// window. The favourites run down one side of FILE's window, the four shapes down the other.
+// Favourite folders (FAVO, F) and tags (TAGS, T): a file or a folder marked with one of six tags, each a
+// dash as the favourites' are, cut as Morse is: · —, — ·, — · —, · — ·, — —, — · · · ·. Kept between
+// launches, the same in every window. The favourites run down one side of FILE's window, the tags the other.
 
 enum Kept {
     static let changed = Notification.Name("ReFile.kept")
-    /// the four shapes, in ReNote's order, and their names
-    static let shapes = ["water", "earth", "fire", "air"]
-    static let names = ["water": "FEEL", "earth": "BODY", "fire": "MIND", "air": "SOUL"]
+    /// the six tags (the first four kept as they were named, for those already tagged)
+    static let shapes = ["water", "earth", "fire", "air", "five", "six"]
+    /// each tag's marks: true a dash, false a dot
+    static let morse: [String: [Bool]] = [
+        "water": [false, true], "earth": [true, false], "fire": [true, false, true],
+        "air": [false, true, false], "five": [true, true], "six": [true, false, false, false, false],
+    ]
+    /// a tag written out (the title while its files are listed)
+    static func written(_ tag: String) -> String { (morse[tag] ?? []).map { $0 ? "—" : "·" }.joined(separator: " ") }
+
+    /// a tag drawn: its dots and dashes filling `width` on the line through `mid`, `thick` high
+    static func drawMorse(_ tag: String, mid: NSPoint, width: CGFloat, thick: CGFloat, color: NSColor) {
+        let marks = morse[tag] ?? []
+        guard !marks.isEmpty else { return }
+        let gap = thick
+        let dots = CGFloat(marks.filter { !$0 }.count), dashes = CGFloat(marks.filter { $0 }.count)
+        let dash = dashes > 0 ? (width - dots * thick - gap * CGFloat(marks.count - 1)) / dashes : 0
+        var x = mid.x - width / 2
+        color.setFill()
+        for m in marks {
+            let w = m ? dash : thick
+            NSBezierPath(roundedRect: NSRect(x: x, y: mid.y - thick / 2, width: w, height: thick), xRadius: thick / 2, yRadius: thick / 2).fill()
+            x += w + gap
+        }
+    }
 
     static var favourites: [String] {
         get { Saved.json("favourites") as? [String] ?? [] }
@@ -48,7 +70,7 @@ enum Kept {
 }
 
 /// A side column of FILE's window, as ReSurf's tabs: a dash for each folder or file (its name when pointed
-/// at), the one open long and strong; the tags' column only the shapes.
+/// at), the one open long and strong; the tags' column the six tags, as dashes cut as Morse is.
 final class SideColumn: Flipped, HintShaped {
     enum Row {
         case shape(String, on: Bool)
@@ -63,7 +85,6 @@ final class SideColumn: Flipped, HintShaped {
     var hover: Int? { didSet { if hover != oldValue { doc.needsDisplay = true } } }
 
     static let dashH: CGFloat = 16
-    static let shapeH: CGFloat = 34
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -81,8 +102,7 @@ final class SideColumn: Flipped, HintShaped {
     }
 
     private func height(_ r: Row) -> CGFloat {
-        if case .shape = r { return Self.shapeH }
-        return Self.dashH
+        Self.dashH
     }
 
     private var total: CGFloat { rows.reduce(0) { $0 + height($1) } }
@@ -92,7 +112,7 @@ final class SideColumn: Flipped, HintShaped {
         doc.removeAllToolTips()
         for (i, row) in rows.enumerated() {
             switch row {
-            case .shape(let s, _): doc.addToolTip(rect(i), owner: (Kept.names[s] ?? s) as NSString, userData: nil)
+            case .shape(let s, _): doc.addToolTip(rect(i), owner: Kept.written(s) as NSString, userData: nil)
             case .dash(_, let title, _): doc.addToolTip(rect(i), owner: title as NSString, userData: nil)
             }
         }
@@ -123,10 +143,9 @@ final class SideColumn: Flipped, HintShaped {
             let r = rect(i)
             switch row {
             case .shape(let s, let on):
-                let side: CGFloat = 12
-                let box = NSRect(x: r.midX - side / 2, y: r.midY - side / 2, width: side, height: side)
-                let alpha: CGFloat = on ? 0.6 : hover == i ? 0.5 : 0.32
-                Shape.draw(s, in: box, stroke: 1.2, filled: on, color: NSColor(white: 1, alpha: alpha))
+                // as wide as an open favourite's dash; the one listed strong, as it is
+                let alpha: CGFloat = on ? 0.5 : hover == i ? 0.4 : 0.25
+                Kept.drawMorse(s, mid: NSPoint(x: r.midX, y: r.midY), width: 20, thick: 2, color: NSColor(white: 1, alpha: alpha))
             case .dash(_, _, let on):
                 let w: CGFloat = on ? 20 : hover == i ? 14 : 10
                 let alpha: CGFloat = on ? 0.5 : hover == i ? 0.4 : 0.25
@@ -166,39 +185,29 @@ private final class SideDoc: Flipped {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// TAGS' popup: the four shapes in a row, their names under them; the one it bears filled. A click (or 1…4)
-/// puts that one on, the same again takes it off (⌫ too).
+/// TAGS' popup: the six tags in a row, the one it bears strong. A click (or 1…6) puts that one on, the same
+/// again takes it off (⌫ too).
 final class ShapePicker: Flipped {
     var chosen: String? { didSet { needsDisplay = true } }
     var onPick: ((String) -> Void)?
     private var hover: Int? { didSet { needsDisplay = true } }
-    private let cell: CGFloat = 84, side: CGFloat = 30
+    private let cell: CGFloat = 72, side: CGFloat = 40
 
     init(chosen: String?) {
         self.chosen = chosen
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         widthAnchor.constraint(equalToConstant: cell * CGFloat(Kept.shapes.count)).isActive = true
-        heightAnchor.constraint(equalToConstant: side + 40).isActive = true
+        heightAnchor.constraint(equalToConstant: 28).isActive = true
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     override func draw(_ dirtyRect: NSRect) {
         for (i, s) in Kept.shapes.enumerated() {
-            let cx = (CGFloat(i) + 0.5) * cell
-            let on = chosen == s
-            let alpha: CGFloat = on ? 0.9 : hover == i ? 0.7 : 0.45
-            Shape.draw(s, in: NSRect(x: cx - side / 2, y: 4, width: side, height: side), stroke: 1.5, filled: false,
-                       color: NSColor(white: 1, alpha: alpha))
-            if on {
-                Shape.draw(s, in: NSRect(x: cx - 5, y: 4 + side / 2 - 5, width: 10, height: 10), stroke: 1, filled: true,
-                           color: NSColor(white: 1, alpha: 0.7))
-            }
-            let name = NSAttributedString(string: t(Kept.names[s] ?? ""), attributes: [
-                .font: Fonts.buttons(11), .foregroundColor: NSColor(white: 1, alpha: alpha * 0.8), .kern: 2.2])
-            let size = name.size()
-            name.draw(at: NSPoint(x: cx - size.width / 2, y: side + 16))
+            let alpha: CGFloat = chosen == s ? 0.9 : hover == i ? 0.65 : 0.35
+            Kept.drawMorse(s, mid: NSPoint(x: (CGFloat(i) + 0.5) * cell, y: bounds.midY), width: side, thick: 3,
+                           color: NSColor(white: 1, alpha: alpha))
         }
     }
 
