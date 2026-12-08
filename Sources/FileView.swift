@@ -545,6 +545,8 @@ final class FileView: Flipped {
     private static let sizer = DispatchQueue(label: "refile.sizes", qos: .utility, attributes: .concurrent)
 
     private func measure(first: String? = nil) {
+        // folders' sizes no longer measured: a folder shows none
+        return
         waiting = entries.filter { $0.size == nil && sizes[$0.path] == nil }.map(\.path)
         if let first, sizes[first] == nil { waiting.removeAll { $0 == first }; waiting.insert(first, at: 0) }
         measureNext()
@@ -605,7 +607,7 @@ final class FileView: Flipped {
             column.selected = selected
             column.empty = empty
         } else {
-            table.lines = v.map { Line(cells: [$0.name, Files.size(sizeOf($0)), Files.date($0.modified)], tag: Kept.tag(of: $0.path)) }
+            table.lines = v.map { Line(cells: [$0.name, $0.isDir ? "" : Files.size(sizeOf($0)), Files.date($0.modified)], tag: Kept.tag(of: $0.path)) }
             table.selected = selected
             table.empty = empty
         }
@@ -1020,7 +1022,8 @@ final class FileView: Flipped {
             views.append(wrapping(info.name, Fonts.words(24)))
             var rows = [("Kind", info.kind)]
             if info.isDir { rows.append(("Items", info.items.map(String.init) ?? "--")) }
-            rows += [("Size", Files.size(sizeOf(info))), ("Created", Files.date(info.created)), ("Modified", Files.date(info.modified)),
+            if !info.isDir { rows.append(("Size", Files.size(sizeOf(info)))) }
+            rows += [("Created", Files.date(info.created)), ("Modified", Files.date(info.modified)),
                      ("Where", Files.parent(info.path) ?? "/")]
             let grid = NSGridView()
             preview.fill(grid, rows)
