@@ -1,17 +1,17 @@
 import AppKit
 
-// Favourite folders (FAVO, F) and tags (TAGS, T): a file or a folder marked with one of six tags, each a
-// dash as the favourites' are, cut as Morse is: · —, — ·, — · —, · — ·, — —, — · · · ·. Kept between
+// Favourite folders (FAVO, F) and tags (TAGS, T): a file or a folder marked with one of five tags, each a
+// dash as the favourites' are, cut as Morse is: · —, — ·, — · —, · — ·, — —. Kept between
 // launches, the same in every window. The favourites run down one side of FILE's window, the tags the other.
 
 enum Kept {
     static let changed = Notification.Name("ReFile.kept")
-    /// the six tags (the first four kept as they were named, for those already tagged)
-    static let shapes = ["water", "earth", "fire", "air", "five", "six"]
+    /// the five tags (the first four kept as they were named, for those already tagged)
+    static let shapes = ["water", "earth", "fire", "air", "five"]
     /// each tag's marks: true a dash, false a dot
     static let morse: [String: [Bool]] = [
         "water": [false, true], "earth": [true, false], "fire": [true, false, true],
-        "air": [false, true, false], "five": [true, true], "six": [true, false, false, false, false],
+        "air": [false, true, false], "five": [true, true],
     ]
     /// a tag written out (the title while its files are listed)
     static func written(_ tag: String) -> String { (morse[tag] ?? []).map { $0 ? "—" : "·" }.joined(separator: " ") }
@@ -51,7 +51,7 @@ enum Kept {
         favourites = f
     }
 
-    static func tag(of path: String) -> String? { tags[path] }
+    static func tag(of path: String) -> String? { tags[path].flatMap { shapes.contains($0) ? $0 : nil } }
 
     /// a shape on it, or none (nil)
     static func setTag(_ path: String, _ shape: String?) {
@@ -70,7 +70,7 @@ enum Kept {
 }
 
 /// A side column of FILE's window, as ReSurf's tabs: a dash for each folder or file (its name when pointed
-/// at), the one open long and strong; the tags' column the six tags, as dashes cut as Morse is.
+/// at), the one open long and strong; the tags' column the five tags, as dashes cut as Morse is.
 final class SideColumn: Flipped, HintShaped {
     enum Row {
         case shape(String, on: Bool)
@@ -185,7 +185,7 @@ private final class SideDoc: Flipped {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// TAGS' popup: the six tags in a row, the one it bears strong. A click (or 1…6) puts that one on, the same
+/// TAGS' popup: the five tags in a row, the one it bears strong. A click (or 1…5) puts that one on, the same
 /// again takes it off (⌫ too).
 final class ShapePicker: Flipped {
     var chosen: String? { didSet { needsDisplay = true } }

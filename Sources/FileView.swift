@@ -3,7 +3,7 @@ import AppKit
 // ReFile: a quiet file browser. The main window is FILE (everything): the folder's items on the left, what the
 // chosen one holds on the right (columns, C), or one list with sizes and dates (L). FAVO (F) makes the folder a
 // favourite, TAGS (T) marks a file or folder with one of ReNote's shapes: the favourites run down the left side,
-// the six tags down the right (one clicked lists all that bear it) (Kept.swift). A file opens in a new window
+// the five tags down the right (one clicked lists all that bear it) (Kept.swift). A file opens in a new window
 // of its own, in its mode, TEXT, VIEW (pictures and books) or PLAY (music and videos); a folder all inside
 // (⇧Enter, ⇧F / T / V / P) in a new window too, in that mode. Those windows keep to their folder.
 
@@ -120,7 +120,7 @@ final class FileView: Flipped {
         Hints.mark(titleLabel, "Title", "Where you are: the folder open.")
         Hints.mark(search, "Search", "Type, and only what is called so is shown.")
         Hints.mark(favourites, "Favourites", "Your favourite folders, a dash each, the open one longer. A click opens one; FAVO (F) adds the folder here.")
-        Hints.mark(tagged, "Tags", "Six tags, dashes cut as Morse is. A click lists everything marked with it; TAGS (T) marks what is chosen.")
+        Hints.mark(tagged, "Tags", "Five tags, dashes cut as Morse is. A click lists everything marked with it; TAGS (T) marks what is chosen.")
         column.onSelect = { [weak self] i in self?.choose(i) }
         column.onOpen = { [weak self] i in self?.choose(i); self?.openEntry() }
         column.onMenu = { [weak self] i in self?.openActions(i) }
@@ -822,7 +822,7 @@ final class FileView: Flipped {
     /// the side columns as they are kept
     private func fillColumns() {
         favourites.rows = Kept.favouriteEntries().map { .dash(path: $0.path, title: $0.name, on: tagShown == nil && $0.path == cwd) }
-        // the six tags: one clicked lists all that bear it
+        // the five tags: one clicked lists all that bear it
         tagged.rows = Kept.shapes.map { .shape($0, on: tagShown == $0) }
     }
 
@@ -852,7 +852,7 @@ final class FileView: Flipped {
         showPopup(stack([wrapping(entry.name, Fonts.words(22)), divider(), picker], spacing: 24, center: true)) { [weak self] e in
             switch e.keyCode {
             case 53: self?.closePopup()
-            case 18, 19, 20, 21, 23, 22: pick(Kept.shapes[[18, 19, 20, 21, 23, 22].firstIndex(of: e.keyCode)!])
+            case 18, 19, 20, 21, 23: pick(Kept.shapes[[18, 19, 20, 21, 23].firstIndex(of: e.keyCode)!])
             case 51, 117: Kept.setTag(entry.path, nil); self?.closePopup()
             default: break
             }
