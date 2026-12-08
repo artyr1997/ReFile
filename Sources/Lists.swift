@@ -54,11 +54,14 @@ final class ListView: Flipped {
     /// room before the names for a tag's dashes: the list reaches that much further left than it is placed,
     /// so the names stand where they would without it
     var gutter: CGFloat = 0
+    /// how much further right than placed the names stand
+    var inset: CGFloat = 0
     /// a list of files and folders: room for their tags
-    static func tagged() -> ListView { let l = ListView(); l.gutter = 32; return l }
+    static func tagged() -> ListView { let l = ListView(); l.gutter = 32; l.inset = 16; return l }
     override var frame: NSRect {
         get { super.frame }
-        set { super.frame = NSRect(x: newValue.minX - gutter, y: newValue.minY, width: newValue.width + gutter, height: newValue.height) }
+        // the names a little further in than placed, the tags' dashes clear of the window's edge in a small one
+        set { super.frame = NSRect(x: newValue.minX - gutter + inset, y: newValue.minY, width: max(0, newValue.width + gutter - inset), height: newValue.height) }
     }
 
     override init(frame: NSRect) {
