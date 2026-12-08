@@ -12,6 +12,8 @@ struct Line {
     var mark: String? = nil
     /// how strong the name is (genres not chosen are fainter)
     var alpha: CGFloat = 1
+    /// the tag it bears: its dashes before the name
+    var tag: String? = nil
 }
 
 struct Column {
@@ -155,6 +157,12 @@ final class ListView: Flipped {
                         NSBezierPath(ovalIn: NSRect(x: x, y: r.minY + 7, width: 7, height: 7)).fill()
                         x += 11
                         w -= 11
+                    }
+                    if let tag = line.tag {
+                        Kept.drawMorse(tag, mid: NSPoint(x: x + 10, y: r.minY + 10.5), width: 20, thick: 2,
+                                       color: NSColor(white: 1, alpha: 0.8 * 0.55 * line.alpha))
+                        x += 30
+                        w -= 30
                     }
                     if i == selected && underline {
                         attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue

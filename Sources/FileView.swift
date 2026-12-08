@@ -601,11 +601,11 @@ final class FileView: Flipped {
         let v = visible
         let empty = listError.isEmpty ? (query.isEmpty ? (tagShown != nil ? "Nothing bears this tag." : "Empty folder.") : "Nothing found.") : listError
         if layoutShown == "colm" {
-            column.lines = v.map { Line(cells: [$0.name]) }
+            column.lines = v.map { Line(cells: [$0.name], tag: Kept.tag(of: $0.path)) }
             column.selected = selected
             column.empty = empty
         } else {
-            table.lines = v.map { Line(cells: [$0.name, Files.size(sizeOf($0)), Files.date($0.modified)]) }
+            table.lines = v.map { Line(cells: [$0.name, Files.size(sizeOf($0)), Files.date($0.modified)], tag: Kept.tag(of: $0.path)) }
             table.selected = selected
             table.empty = empty
         }

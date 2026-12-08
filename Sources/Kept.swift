@@ -38,9 +38,16 @@ enum Kept {
     }
 
     /// each tagged path's shape
+    /// read once, then kept in memory (each row of a list asks)
+    private static var tagsKept: [String: String]?
     static var tags: [String: String] {
-        get { Saved.json("tags") as? [String: String] ?? [:] }
-        set { Saved.setJSON("tags", newValue); NotificationCenter.default.post(name: changed, object: nil) }
+        get {
+            if let tagsKept { return tagsKept }
+            let t = Saved.json("tags") as? [String: String] ?? [:]
+            tagsKept = t
+            return t
+        }
+        set { tagsKept = newValue; Saved.setJSON("tags", newValue); NotificationCenter.default.post(name: changed, object: nil) }
     }
 
     static func isFavourite(_ path: String) -> Bool { favourites.contains(path) }

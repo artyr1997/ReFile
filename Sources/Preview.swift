@@ -248,7 +248,7 @@ final class Preview: Flipped {
             message.stringValue = m
             message.isHidden = false
         case .rows(let entries):
-            list.lines = entries.map { Line(cells: [$0.name]) }
+            list.lines = entries.map { Line(cells: [$0.name], tag: Kept.tag(of: $0.path)) }
             list.empty = "Empty."
             list.isHidden = false
             list.reveal(0)
