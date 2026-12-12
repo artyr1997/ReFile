@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "addRight": .init(124, "\u{F703}", [.shift, .command]), "addUp": .init(126, "\u{F700}", [.shift, .command]), "addDown": .init(125, "\u{F701}", [.shift, .command]),
             "deleteRow": .init(51, "\u{7F}"), "deleteColumn": .init(51, "\u{7F}", [.shift, .command]), "sortDown": .init(125, "\u{F701}", [.control, .shift]),
             "sortUp": .init(126, "\u{F700}", [.control, .shift]), "undo": .init(6, "z"), "redo": .init(6, "z", [.shift, .command]),
+            "moveUp": .init(126, "\u{F700}", [.shift, .command]), "moveDown": .init(125, "\u{F701}", [.shift, .command]),
         ])
         NSApp.appearance = NSAppearance(named: .darkAqua)
         NSApp.mainMenu = menu()

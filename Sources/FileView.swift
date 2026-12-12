@@ -1178,6 +1178,9 @@ final class FileView: Flipped {
         case (34, []): if mode == .play { play?.openInfo() } else { openInfo() }
         case (14, []): openActions()
         case (3, []): toggleFavourite()
+        // ⌘⇧↑ / ⌘⇧↓: the open favourite up or down its column
+        case (126, [.command, .shift]): if tagShown == nil { Kept.moveFavourite(cwd, -1) }
+        case (125, [.command, .shift]): if tagShown == nil { Kept.moveFavourite(cwd, 1) }
         case (17, []): openTags()
         case (8, []): setLayout("colm")
         case (37, []): setLayout("list")

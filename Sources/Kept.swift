@@ -58,6 +58,17 @@ enum Kept {
         favourites = f
     }
 
+    /// a favourite traded with the one shown above (-1) or below (1) it; false if it is at the end, or none
+    @discardableResult static func moveFavourite(_ path: String, _ d: Int) -> Bool {
+        var f = favourites
+        let shown = favouriteEntries().map(\.path)
+        guard let at = shown.firstIndex(of: path), shown.indices.contains(at + d),
+              let a = f.firstIndex(of: path), let b = f.firstIndex(of: shown[at + d]) else { return false }
+        f.swapAt(a, b)
+        favourites = f
+        return true
+    }
+
     static func tag(of path: String) -> String? { tags[path].flatMap { shapes.contains($0) ? $0 : nil } }
 
     /// a shape on it, or none (nil)
