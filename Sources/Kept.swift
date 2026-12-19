@@ -6,8 +6,29 @@ import AppKit
 
 enum Kept {
     static let changed = Notification.Name("ReFile.kept")
-    /// the five tags (the first four kept as they were named, for those already tagged)
-    static let shapes = ["water", "earth", "fire", "air", "five"]
+    /// the five tags (the first four kept as they were named, for those already tagged), in the order kept
+    /// (⌘⇧↑ / ⌘⇧↓ while one's files are listed moves it)
+    private static let named = ["water", "earth", "fire", "air", "five"]
+    /// read once, then kept in memory (each row of a list asks)
+    private static var shapesKept: [String]?
+    static var shapes: [String] {
+        if let shapesKept { return shapesKept }
+        let kept = (Saved.json("tagOrder") as? [String] ?? []).filter { named.contains($0) }
+        let all = kept + named.filter { !kept.contains($0) }
+        shapesKept = all
+        return all
+    }
+
+    /// a tag traded with the one above (-1) or below (1) it; false if it is at the end
+    @discardableResult static func moveTag(_ shape: String, _ d: Int) -> Bool {
+        var all = shapes
+        guard let at = all.firstIndex(of: shape), all.indices.contains(at + d) else { return false }
+        all.swapAt(at, at + d)
+        shapesKept = all
+        Saved.setJSON("tagOrder", all)
+        NotificationCenter.default.post(name: changed, object: nil)
+        return true
+    }
     /// each tag's marks: true a dash, false a dot
     static let morse: [String: [Bool]] = [
         "water": [false, true], "earth": [true, false], "fire": [true, false, true],
