@@ -84,7 +84,7 @@ enum Fade {
 }
 
 /// the window's content: its glass, and the page on it. The glass is frost: what is behind it blurred, as it
-/// is, with a mid grey veil over it that draws its lights and darks together, no rim (as glass cards on a photo), not the system's dark.
+/// is, nothing over it but a wash too faint to see (it keeps the clicks the window's), no rim (as glass cards on a photo), not the system's dark.
 final class Root: Flipped {
     let glass = NSVisualEffectView()
     let main: FileView
@@ -92,7 +92,7 @@ final class Root: Flipped {
 
     /// how far what is behind is blurred, and how thick the grey veil over it
     static let blur: Int32 = 70
-    static let milk: CGFloat = 0.26
+    static let milk: CGFloat = 0.01
 
     /// joined to others (Flush): ReDesk lays one glass under them all, the window drops its own
     var shared = false {
