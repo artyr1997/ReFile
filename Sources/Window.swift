@@ -84,7 +84,7 @@ enum Fade {
 }
 
 /// the window's content: its glass, and the page on it. The glass is frost: what is behind it blurred, as it
-/// is, with a milky white veil over it and a faint light rim (as glass cards on a photo), not the system's dark.
+/// is, with a milky white veil over it, no rim (as glass cards on a photo), not the system's dark.
 final class Root: Flipped {
     let glass = NSVisualEffectView()
     let main: FileView
@@ -111,8 +111,6 @@ final class Root: Flipped {
         wantsLayer = true
         glass.isHidden = true
         veil.backgroundColor = NSColor(white: 1, alpha: Self.milk).cgColor
-        veil.borderColor = NSColor(white: 1, alpha: 0.16).cgColor
-        veil.borderWidth = 1
         veil.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         layer?.addSublayer(veil)
         main.autoresizingMask = [.width, .height]
