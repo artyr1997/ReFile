@@ -83,18 +83,24 @@ enum Fade {
     }
 }
 
-/// the window's content: its glass, and the page on it
+/// the window's content: its glass, and the page on it. The glass is frost: what is behind it blurred, as it
+/// is, with a milky white veil over it and a faint light rim (as glass cards on a photo), not the system's dark.
 final class Root: Flipped {
     let glass = NSVisualEffectView()
     let main: FileView
+    private let veil = CALayer()
+
+    /// how far what is behind is blurred, and how white the veil over it
+    static let blur: Int32 = 40
+    static let milk: CGFloat = 0.14
 
     /// joined to others (Flush): ReDesk lays one glass under them all, the window drops its own
     var shared = false {
         didSet {
-            glass.isHidden = shared
+            veil.isHidden = shared
+            frost()
             // a window with nothing under it lets a click through to the desktop, where macOS takes it for a click on
             // the wallpaper and slides every window aside: a wash too faint to see keeps the clicks the window's
-            wantsLayer = true
             layer?.backgroundColor = shared ? NSColor(white: 0, alpha: 0.01).cgColor : nil
         }
     }
@@ -102,17 +108,47 @@ final class Root: Flipped {
     init(main: FileView) {
         self.main = main
         super.init(frame: .zero)
-        glass.material = .hudWindow
-        glass.blendingMode = .behindWindow
-        glass.state = .active
-        glass.appearance = NSAppearance(named: .darkAqua)
-        glass.autoresizingMask = [.width, .height]
-        addSubview(glass)
+        wantsLayer = true
+        glass.isHidden = true
+        veil.backgroundColor = NSColor(white: 1, alpha: Self.milk).cgColor
+        veil.borderColor = NSColor(white: 1, alpha: 0.16).cgColor
+        veil.borderWidth = 1
+        veil.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+        layer?.addSublayer(veil)
         main.autoresizingMask = [.width, .height]
         addSubview(main)
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        veil.frame = bounds
+        CATransaction.commit()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        frost()
+    }
+
+    /// the window server blurs what is behind the window (none while ReDesk's glass is under it)
+    private func frost() {
+        guard let window, window.windowNumber > 0 else { return }
+        Frost.blur(window.windowNumber, shared ? 0 : Self.blur)
+    }
+}
+
+enum Frost {
+    private typealias Connection = @convention(c) () -> Int32
+    private typealias SetBlur = @convention(c) (Int32, Int32, Int32) -> Int32
+    private static let handle = UnsafeMutableRawPointer(bitPattern: -2)
+    static func blur(_ window: Int, _ radius: Int32) {
+        guard let c = dlsym(handle, "CGSMainConnectionID"), let b = dlsym(handle, "CGSSetWindowBackgroundBlurRadius") else { return }
+        let connection = unsafeBitCast(c, to: Connection.self)()
+        _ = unsafeBitCast(b, to: SetBlur.self)(connection, Int32(window), radius)
+    }
 }
 
 /// In the corner where macOS has its buttons: a diamond while this window is the focused one, and P while
