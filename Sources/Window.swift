@@ -84,15 +84,15 @@ enum Fade {
 }
 
 /// the window's content: its glass, and the page on it. The glass is frost: what is behind it blurred, as it
-/// is, with a mid grey veil over it that draws its lights and darks together, no rim (as glass cards on a photo), not the system's dark.
+/// is, with a milky white veil over it, no rim (as glass cards on a photo), not the system's dark.
 final class Root: Flipped {
     let glass = NSVisualEffectView()
     let main: FileView
     private let veil = CALayer()
 
-    /// how far what is behind is blurred, and how thick the grey veil over it
-    static let blur: Int32 = 70
-    static let milk: CGFloat = 0.26
+    /// how far what is behind is blurred, and how white the veil over it
+    static let blur: Int32 = 40
+    static let milk: CGFloat = 0.14
 
     /// joined to others (Flush): ReDesk lays one glass under them all, the window drops its own
     var shared = false {
@@ -110,7 +110,7 @@ final class Root: Flipped {
         super.init(frame: .zero)
         wantsLayer = true
         glass.isHidden = true
-        veil.backgroundColor = NSColor(white: 0.52, alpha: Self.milk).cgColor
+        veil.backgroundColor = NSColor(white: 1, alpha: Self.milk).cgColor
         veil.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         layer?.addSublayer(veil)
         main.autoresizingMask = [.width, .height]
