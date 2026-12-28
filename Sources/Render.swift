@@ -27,6 +27,9 @@ enum Render {
             }
         }
         let text = "# A quiet note\n\nKnowledge does not arrive complete.\nIt settles, layer by layer.\n\n" + (1...30).map { "Line \($0): the words go on." }.joined(separator: "\n")
+        // many: the items' column cut to its middle half
+        try? fm.createDirectory(at: files.appendingPathComponent("Many"), withIntermediateDirectories: true)
+        for n in 1...60 { try? "x".write(to: files.appendingPathComponent("Many/item \(n).txt"), atomically: true, encoding: .utf8) }
         for name in ["Ideas.md", "Plan.txt", "todo.txt"] { try? text.write(to: files.appendingPathComponent("Notes/\(name)"), atomically: true, encoding: .utf8) }
         try? text.write(to: files.appendingPathComponent("README.md"), atomically: true, encoding: .utf8)
         // a table: teas, as a CSV (a quoted cell with a comma in it)
@@ -84,6 +87,8 @@ enum Render {
         w1.main.key(keyEvent(3, [.command, .shift]))
         w1.main.key(keyEvent(126, [.command, .option, .shift]))
         shoot(w1, "file-moved")
+        w1.main.navigate(files.appendingPathComponent("Many").path, select: "item 30.txt")
+        shoot(w1, "file-many")
         let w2 = window(wide, mode: .view, at: files.path, select: "Photos")
         shoot(w2, "view-folder")
         w2.main.navigate(files.appendingPathComponent("Photos").path, select: "Sea.png")

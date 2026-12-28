@@ -136,7 +136,6 @@ final class SideColumn: Flipped, HintShaped {
 
     override func layout() {
         super.layout()
-        scroll.frame = bounds
         relayout()
     }
 
@@ -147,6 +146,10 @@ final class SideColumn: Flipped, HintShaped {
     private var total: CGFloat { rows.reduce(0) { $0 + height($1) } }
 
     private func relayout() {
+        // many: only the middle half of the column shown, the dashes beyond it fading out, the one marked kept in
+        // its middle
+        let shown = min(total + 24, bounds.height * 0.5)
+        scroll.frame = NSRect(x: 0, y: (bounds.height - shown) / 2, width: bounds.width, height: shown)
         doc.frame = NSRect(x: 0, y: 0, width: scroll.contentSize.width, height: max(total + 24, scroll.contentSize.height))
         doc.removeAllToolTips()
         for (i, row) in rows.enumerated() {
@@ -157,7 +160,17 @@ final class SideColumn: Flipped, HintShaped {
         }
         doc.needsDisplay = true
         scroll.update()
+        let on = rows.firstIndex { if case .dash(_, _, true) = $0 { return true }; if case .shape(_, true) = $0 { return true }; return false }
+        if on != followed || bounds.size != followedIn {
+            followed = on
+            followedIn = bounds.size
+            if let on { reveal(on) }
+        }
     }
+
+    /// the one marked last brought to the middle: the wheel moves the column freely till another is marked
+    private var followed: Int?
+    private var followedIn = NSSize.zero
 
     /// the rows in the middle of the column
     private var top: CGFloat { max(12, (doc.bounds.height - total) / 2) }
@@ -173,7 +186,7 @@ final class SideColumn: Flipped, HintShaped {
     /// the rows, for the hints' frame
     var hintRect: NSRect {
         guard !rows.isEmpty else { return .zero }
-        let r = convert(rect(0).union(rect(rows.count - 1)), from: doc).intersection(bounds)
+        let r = convert(rect(0).union(rect(rows.count - 1)), from: doc).intersection(scroll.frame)
         return NSRect(x: r.midX - 14, y: r.minY, width: 28, height: r.height)
     }
 
@@ -194,10 +207,13 @@ final class SideColumn: Flipped, HintShaped {
         }
     }
 
-    /// the row marked kept in sight (the column scrolled to it)
+    /// a row brought to the middle of the part shown
     func reveal(_ i: Int) {
         guard rows.indices.contains(i) else { return }
-        doc.scrollToVisible(rect(i).insetBy(dx: 0, dy: -24))
+        let most = max(0, doc.frame.height - scroll.contentSize.height)
+        let y = min(max(0, rect(i).midY - scroll.contentSize.height / 2), most)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
+        scroll.reflectScrolledClipView(scroll.contentView)
     }
 
     func picked(_ i: Int) {

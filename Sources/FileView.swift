@@ -866,7 +866,6 @@ final class FileView: Flipped {
         favourites.rows = Kept.favouriteEntries().map { .dash(path: $0.path, title: $0.name, on: $0.path == cwd) }
         let v = visible
         items.rows = v.enumerated().map { i, e in .dash(path: e.path, title: e.name, on: i == selected) }
-        items.reveal(selected)
     }
 
     /// FULL (⇧⌘F): the lists across the whole window, or back (Esc too)
