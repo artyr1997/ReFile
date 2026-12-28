@@ -194,6 +194,12 @@ final class SideColumn: Flipped, HintShaped {
         }
     }
 
+    /// the row marked kept in sight (the column scrolled to it)
+    func reveal(_ i: Int) {
+        guard rows.indices.contains(i) else { return }
+        doc.scrollToVisible(rect(i).insetBy(dx: 0, dy: -24))
+    }
+
     func picked(_ i: Int) {
         switch rows[i] {
         case .shape(let s, _): pickShape?(s)

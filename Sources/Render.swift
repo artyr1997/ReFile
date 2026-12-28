@@ -78,6 +78,12 @@ enum Render {
         shoot(w1, "file-colm")
         w1.main.key(keyEvent(37))
         shoot(w1, "file-list")
+        w1.main.key(keyEvent(8))
+        w1.main.key(keyEvent(3, [.command, .shift]))
+        shoot(w1, "file-full")
+        w1.main.key(keyEvent(3, [.command, .shift]))
+        w1.main.key(keyEvent(126, [.command, .option, .shift]))
+        shoot(w1, "file-moved")
         let w2 = window(wide, mode: .view, at: files.path, select: "Photos")
         shoot(w2, "view-folder")
         w2.main.navigate(files.appendingPathComponent("Photos").path, select: "Sea.png")
@@ -108,8 +114,8 @@ enum Render {
         try? fm.removeItem(at: root)
     }
 
-    private static func keyEvent(_ code: UInt16) -> NSEvent {
-        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+    private static func keyEvent(_ code: UInt16, _ mods: NSEvent.ModifierFlags = []) -> NSEvent {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods, timestamp: 0, windowNumber: 0, context: nil,
                          characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)!
     }
 }

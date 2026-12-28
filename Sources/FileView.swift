@@ -1,9 +1,10 @@
 import AppKit
 
 // ReFile: a quiet file browser. The main window is FILE (everything): the folder's items on the left, what the
-// chosen one holds on the right (columns, C), or one list with sizes and dates (L). FAVO (F) makes the folder a
-// favourite, TAGS (T) marks a file or folder with one of ReNote's shapes: the favourites run down the left side,
-// the five tags down the right (one clicked lists all that bear it) (Kept.swift). A file opens in a new window
+// chosen one holds on the right (columns, C), or one list with sizes and dates (L). FAVO (F, ⇧⌘D) makes the folder
+// a favourite: the favourites run down the left side as ReSurf's tabs, the folder's items down the right, a dash
+// each (Kept.swift); FULL (⇧⌘F) lays the lists across the whole window, no side buttons. The items keep the
+// order they are moved to (⌥⇧⌘↑ / ↓). A file opens in a new window
 // of its own, in its mode, TEXT, VIEW (pictures and books) or PLAY (music and videos); a folder all inside
 // (⇧Enter, ⇧F / T / V / P) in a new window too, in that mode. Those windows keep to their folder.
 
@@ -28,8 +29,10 @@ final class FileView: Flipped {
     private(set) var cwd = ""
     private let home = NSHomeDirectory()
     private var flat: String?
-    /// all that bears this shape, listed in place of a folder (a shape in the tags' column clicked)
-    private var tagShown: String?
+    /// FULL (⇧⌘F): the lists across the whole window, no side buttons, no columns (Esc back)
+    private var wide = false
+    /// the side column ⇧↑ / ⇧↓ go down: the favourite folders (⇧←) or the folder's items (⇧→)
+    private var inFavourites = true
     private var entries: [Entry] = []
     private(set) var selected = 0
     var query = ""
@@ -50,9 +53,11 @@ final class FileView: Flipped {
     private let viewNova = SideButton("NOVA") {}
     private let viewFull = SideButton("FULL") {}
     private let marks = Marks()
-    /// the favourite folders down one side, the tagged down the other
+    /// FILE's FULL: the lists across the whole window
+    private let fileFull = SideButton("FULL") {}
+    /// the favourite folders down one side, the folder's items down the other
     private let favourites = SideColumn()
-    private let tagged = SideColumn()
+    private let items = SideColumn()
     private let strip = DragStrip()
     private var popup: Popup?
     private var popupKeys: ((NSEvent) -> Bool)?
@@ -80,16 +85,14 @@ final class FileView: Flipped {
         if let s = Saved.json("sort") as? [String: Any], let key = s["key"] as? String, let way = s["way"] as? Int,
            ["name", "kind", "date", "size"].contains(key), way == 1 || way == -1 { sort = (key, way) }
 
-        for (word, as_) in [("FAVO", "FAVO FOLDER"), ("TAGS", nil), ("INFO", nil), ("DEL", nil), ("SONG", nil), ("LIVE", nil), ("FULL", "PLAYER FULL"),
+        for (word, as_) in [("FAVO", "FAVO FOLDER"), ("INFO", nil), ("DEL", nil), ("SONG", nil), ("LIVE", nil), ("FULL", "PLAYER FULL"),
                             ("READ", nil), ("ADD", nil), ("EDIT", nil), ("NOVA", nil)] as [(String, String?)] {
             let b = SideButton(word, as: as_) {}
             sides[word] = b
             addSubview(b)
         }
         sides["FAVO"]!.action = { [weak self] in self?.toggleFavourite() }
-        sides["FAVO"]!.title = "The folder a favourite, or no more (F)"
-        sides["TAGS"]!.action = { [weak self] in self?.openTags() }
-        sides["TAGS"]!.title = "Mark it with a shape (T)"
+        sides["FAVO"]!.title = "The folder a favourite, or no more (⇧⌘D)"
         sides["INFO"]!.action = { [weak self] in self?.mode == .play ? self?.play?.openInfo() : self?.openInfo() }
         sides["INFO"]!.title = "Info (I)"
         sides["DEL"]!.action = { [weak self] in self?.confirmTrash() }
@@ -115,12 +118,15 @@ final class FileView: Flipped {
         viewFull.title = "Open it filling the window"
         addSubview(viewNova)
         addSubview(viewFull)
+        fileFull.action = { [weak self] in self?.toggleWide() }
+        fileFull.title = "The lists across the whole window (⇧⌘F)"
+        addSubview(fileFull)
 
         addSubview(titleLabel)
         Hints.mark(titleLabel, "Title", "Where you are: the folder open.")
         Hints.mark(search, "Search", "Type, and only what is called so is shown.")
         Hints.mark(favourites, "Favourites", "Your favourite folders, a dash each, the open one longer. A click opens one; FAVO (F) adds the folder here.")
-        Hints.mark(tagged, "Tags", "Five tags, dashes cut as Morse is. A click lists everything marked with it; TAGS (T) marks what is chosen.")
+        Hints.mark(items, "Items", "What is in the folder, a dash each, the one chosen longer. A click chooses it; ⌥⇧⌘↑ / ↓ moves it.")
         column.onSelect = { [weak self] i in self?.choose(i) }
         column.onOpen = { [weak self] i in self?.choose(i); self?.openEntry() }
         column.onMenu = { [weak self] i in self?.openActions(i) }
@@ -141,13 +147,14 @@ final class FileView: Flipped {
         search.onChange = { [weak self] in self?.queried() }
         addSubview(search)
         favourites.pickPath = { [weak self] path in self?.navigate(path) }
-        tagged.pickShape = { [weak self] shape in self?.showTagged(shape) }
-        addSubview(favourites)
-        addSubview(tagged)
-        NotificationCenter.default.addObserver(forName: Kept.changed, object: nil, queue: .main) { [weak self] _ in
-            guard let self else { return }
-            if self.tagShown != nil { self.reload() } else { self.apply() }
+        items.pickPath = { [weak self] path in
+            guard let self, let i = self.visible.firstIndex(where: { $0.path == path }) else { return }
+            self.choose(i)
+            self.reveal()
         }
+        addSubview(favourites)
+        addSubview(items)
+        NotificationCenter.default.addObserver(forName: Kept.changed, object: nil, queue: .main) { [weak self] _ in self?.apply() }
         addSubview(strip)
         addSubview(marks)
     }
@@ -238,7 +245,7 @@ final class FileView: Flipped {
     var visible: [Entry] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let here = entries.filter { Files.shows($0, in: mode) }
-        return sorted(q.isEmpty ? here : here.filter { $0.name.lowercased().contains(q) })
+        return sorted(q.isEmpty ? here : here.filter { $0.name.lowercased().contains(q) }, in: flat == nil ? cwd : nil)
     }
 
     var current: Entry? {
@@ -249,6 +256,34 @@ final class FileView: Flipped {
     func sizeOf(_ e: Entry) -> Int64? { e.size ?? sizes[e.path] }
 
     private func sizeOf(_ info: Info) -> Int64? { info.size ?? sizes[info.path] }
+
+    /// the order the items were moved to (⌥⇧⌘↑ / ↓), by folder: their names, kept
+    private static var orders: [String: [String]] {
+        get { Saved.json("order") as? [String: [String]] ?? [:] }
+        set { Saved.setJSON("order", newValue) }
+    }
+
+    /// a folder's items in the order they were moved to, those not moved yet after them as sorted
+    func sorted(_ list: [Entry], in folder: String?) -> [Entry] {
+        let base = sorted(list)
+        guard let folder, let names = Self.orders[folder], !names.isEmpty else { return base }
+        var at: [String: Int] = [:]
+        for (i, n) in names.enumerated() where at[n] == nil { at[n] = i }
+        return base.filter { at[$0.name] != nil }.sorted { at[$0.name]! < at[$1.name]! } + base.filter { at[$0.name] == nil }
+    }
+
+    /// ⌥⇧⌘↑ / ↓: the item chosen traded with the one above or below it, the order kept
+    private func moveItem(_ d: Int) {
+        let v = visible
+        guard flat == nil, !cwd.isEmpty, selected < v.count, v.indices.contains(selected + d) else { return NSSound.beep() }
+        var names = sorted(entries, in: cwd).map(\.name)
+        guard let a = names.firstIndex(of: v[selected].name), let b = names.firstIndex(of: v[selected + d].name) else { return }
+        names.swapAt(a, b)
+        Self.orders[cwd] = names
+        selected += d
+        apply()
+        reveal()
+    }
 
     /// folders stay on top; inside them and the files, the chosen order, then the name
     func sorted(_ list: [Entry]) -> [Entry] {
@@ -284,6 +319,8 @@ final class FileView: Flipped {
         let first = ["name": 1, "kind": 1, "date": -1, "size": -1]
         sort = (key, sort.key == key ? -sort.way : first[key]!)
         Saved.setJSON("sort", ["key": sort.key, "way": sort.way])
+        // sorted anew: this folder's own order let go
+        Self.orders[cwd] = nil
         keepSelection(keep)
         apply()
     }
@@ -298,7 +335,6 @@ final class FileView: Flipped {
         do {
             let list = try Files.list(path)
             flat = nil
-            tagShown = nil
             cwd = path
             entries = list
             listError = ""
@@ -340,10 +376,7 @@ final class FileView: Flipped {
     func reload(select name: String? = nil) {
         guard !cwd.isEmpty else { return }
         let keep = name ?? current?.name
-        if let tagShown {
-            entries = Kept.tagged(tagShown)
-            listError = ""
-        } else if let flat {
+        if let flat {
             entries = (try? Files.tree(flat)) ?? entries
         } else {
             for e in entries { sizes[e.path] = nil }
@@ -361,14 +394,12 @@ final class FileView: Flipped {
     }
 
     private var canGoBack: Bool {
-        if tagShown != nil { return true }
         if locked { return flat == nil && cwd != lockRoot && cwd.hasPrefix(lockRoot.hasSuffix("/") ? lockRoot : lockRoot + "/") }
         return flat != nil || (!cwd.isEmpty && cwd != home && Files.parent(cwd) != nil)
     }
 
     private func back() {
         guard canGoBack else { return }
-        if tagShown != nil { return navigate(cwd) }
         if let flat { return navigate(flat) }
         if let parent = Files.parent(cwd) { navigate(parent, select: Files.name(cwd)) }
     }
@@ -586,7 +617,7 @@ final class FileView: Flipped {
         let v = visible
         if selected >= v.count { selected = max(0, v.count - 1) }
         configureSides()
-        titleLabel.stringValue = tagShown.map(Kept.written) ?? (cwd.isEmpty ? "" : (flat != nil ? "\(Files.name(cwd)) · all inside" : Files.name(cwd)))
+        titleLabel.stringValue = cwd.isEmpty ? "" : (flat != nil ? "\(Files.name(cwd)) · all inside" : Files.name(cwd))
         titleLabel.toolTip = cwd
         fillLists()
         if current?.path != lastPreviewPath || preview.isHidden {
@@ -601,13 +632,13 @@ final class FileView: Flipped {
 
     private func fillLists() {
         let v = visible
-        let empty = listError.isEmpty ? (query.isEmpty ? (tagShown != nil ? "Nothing bears this tag." : "Empty folder.") : "Nothing found.") : listError
+        let empty = listError.isEmpty ? (query.isEmpty ? "Empty folder." : "Nothing found.") : listError
         if layoutShown == "colm" {
-            column.lines = v.map { Line(cells: [$0.name], tag: Kept.tag(of: $0.path)) }
+            column.lines = v.map { Line(cells: [$0.name]) }
             column.selected = selected
             column.empty = empty
         } else {
-            table.lines = v.map { Line(cells: [$0.name, $0.isDir ? "" : Files.size(sizeOf($0)), Files.date($0.modified)], tag: Kept.tag(of: $0.path)) }
+            table.lines = v.map { Line(cells: [$0.name, $0.isDir ? "" : Files.size(sizeOf($0)), Files.date($0.modified)]) }
             table.selected = selected
             table.empty = empty
         }
@@ -622,7 +653,7 @@ final class FileView: Flipped {
         guard layoutShown == "colm", let entry = current else { return preview.show(.none) }
         if entry.isDir {
             guard let list = try? Files.list(entry.path) else { return preview.show(.message("No access.")) }
-            let here = sorted(list).filter { Files.shows($0, in: mode) }
+            let here = sorted(list, in: entry.path).filter { Files.shows($0, in: mode) }
             if mode == .view {
                 let thumbs = here.filter { !$0.isDir && Files.shows($0, in: .view) }.prefix(60)
                 if !thumbs.isEmpty { return preview.show(.thumbs(Array(thumbs), texts: false)) }
@@ -656,14 +687,16 @@ final class FileView: Flipped {
     private func configureSides() {
         // all put away, then those this window wants shown again; one whose word is being typed (a right
         // click) stays, or the typing would end at once
-        for b in Array(sides.values) + [novaFolder, viewNova, viewFull] where b.editing == nil { b.isHidden = true }
+        for b in Array(sides.values) + [novaFolder, viewNova, viewFull, fileFull] where b.editing == nil { b.isHidden = true }
         favourites.isHidden = true
-        tagged.isHidden = true
+        items.isHidden = true
         let showing = viewer == nil && reader == nil && video == nil
         // a small window: no side buttons (in PLAY's FULL neither)
         guard showing, !small else { return }
         // the player filling the window: nothing over it (Esc or ⌘F bring the lists back)
         if mode == .play && mini { return }
+        // FULL: the lists alone
+        if wide && !own { return }
         let hasFile = current.map { !$0.isDir } ?? false
         if own && mode == .play {
             sides["SONG"]!.isHidden = false
@@ -690,13 +723,11 @@ final class FileView: Flipped {
         } else {
             sides["FAVO"]!.isHidden = false
             sides["FAVO"]!.chosen = favouriteTarget.map(Kept.isFavourite) ?? false
-            sides["TAGS"]!.isHidden = false
-            sides["TAGS"]!.chosen = current.flatMap { Kept.tag(of: $0.path) } != nil
-            sides["TAGS"]!.enabled = current != nil
             sides["INFO"]!.isHidden = false
             novaFolder.isHidden = false
+            fileFull.isHidden = false
             favourites.isHidden = false
-            tagged.isHidden = false
+            items.isHidden = false
             fillColumns()
         }
     }
@@ -731,20 +762,21 @@ final class FileView: Flipped {
         super.layout()
         // the window resized (tiled by ReDesk, say): the side buttons as its size wants them
         configureSides()
-        let places: [(String, String)] = [("FAVO", "topLeft"), ("TAGS", "bottomRight"), ("INFO", "bottomLeft"), ("DEL", "bottomRight"),
+        let places: [(String, String)] = [("FAVO", "topLeft"), ("INFO", "bottomLeft"), ("DEL", "bottomRight"),
                                           ("SONG", "topLeft"), ("LIVE", "topRight"), ("FULL", "bottomRight"),
                                           ("READ", "topLeft"), ("ADD", "midRight"), ("EDIT", "topLeft"), ("NOVA", "topRight")]
         for (w, at) in places { place(sides[w]!, at) }
         place(novaFolder, "topRight")
         place(viewNova, "topRight")
         place(viewFull, "bottomRight")
+        place(fileFull, "bottomRight")
         strip.frame = NSRect(x: 0, y: 0, width: W, height: 28)
         marks.frame = NSRect(x: 14, y: 14, width: 13, height: 40)
-        // the favourites on the left buttons' column, the tagged on the right, between the buttons (as ReSurf's
-        // tabs); the other way round with the sides traded (⌃⌥← / →)
+        // the favourites on the left buttons' column, the folder's items on the right, between the buttons (as
+        // ReSurf's tabs); the other way round with the sides traded (⌃⌥← / →)
         let colTop = Spacing.innerTop(H) + 135
         favourites.frame = Spacing.side(NSRect(x: Spacing.column(W) - 29, y: colTop, width: 58, height: max(0, H - 2 * colTop)), W)
-        tagged.frame = Spacing.side(NSRect(x: W - Spacing.column(W) - 29, y: colTop, width: 58, height: max(0, H - 2 * colTop)), W)
+        items.frame = Spacing.side(NSRect(x: W - Spacing.column(W) - 29, y: colTop, width: 58, height: max(0, H - 2 * colTop)), W)
 
         let titleW = small ? W - 200 : W * 0.5
         // the title's middle on its line, halfway between the top and the lists
@@ -768,7 +800,15 @@ final class FileView: Flipped {
         table.isHidden = !browsing || colm || covered
         play?.isHidden = covered || mode != .play
         titleLabel.isHidden = mode == .play || covered
-        if small {
+        if wide && !own && !small {
+            // FULL: from edge to edge, as far in as the title's line is down
+            let x: CGFloat = 40, w = W - 80
+            column.frame = NSRect(x: x - 9.6, y: top, width: w * 0.42 + 19.2, height: listH)
+            preview.frame = NSRect(x: x + w * 0.48 - 9.6, y: top, width: w * 0.52 + 19.2, height: listH)
+            table.frame = NSRect(x: x - 9.6, y: top, width: w + 19.2, height: listH)
+            table.columns = [Column(), Column(width: 110, size: 14), Column(width: 220, size: 14)]
+            table.columnGap = 24
+        } else if small {
             column.frame = NSRect(x: 40 - 9.6, y: top, width: W / 2 - 50 + 19.2, height: listH)
             preview.frame = NSRect(x: W / 2 + 10 - 9.6, y: top, width: W / 2 - 50 + 19.2, height: listH)
             let tw = W - 80
@@ -812,7 +852,7 @@ final class FileView: Flipped {
     /// FAVO's folder: the one chosen, else this one
     private var favouriteTarget: String? {
         if let c = current, c.isDir { return c.path }
-        return tagShown == nil && flat == nil && !cwd.isEmpty ? cwd : nil
+        return flat == nil && !cwd.isEmpty ? cwd : nil
     }
 
     /// FAVO (F): the folder a favourite, or no more
@@ -821,44 +861,35 @@ final class FileView: Flipped {
         Kept.toggleFavourite(path)
     }
 
-    /// the side columns as they are kept
+    /// the side columns: the favourite folders, the folder's items
     private func fillColumns() {
-        favourites.rows = Kept.favouriteEntries().map { .dash(path: $0.path, title: $0.name, on: tagShown == nil && $0.path == cwd) }
-        // the five tags: one clicked lists all that bear it
-        tagged.rows = Kept.shapes.map { .shape($0, on: tagShown == $0) }
+        favourites.rows = Kept.favouriteEntries().map { .dash(path: $0.path, title: $0.name, on: $0.path == cwd) }
+        let v = visible
+        items.rows = v.enumerated().map { i, e in .dash(path: e.path, title: e.name, on: i == selected) }
+        items.reveal(selected)
     }
 
-    /// a shape clicked: all that bears it, listed here (← back to the folder)
-    private func showTagged(_ shape: String) {
-        if tagShown == shape { return navigate(cwd) }
-        tagShown = shape
-        flat = nil
-        query = ""
-        search.stringValue = ""
-        entries = Kept.tagged(shape)
-        listError = ""
-        selected = 0
-        measure()
+    /// FULL (⇧⌘F): the lists across the whole window, or back (Esc too)
+    private func toggleWide() {
+        wide.toggle()
         apply()
     }
 
-    /// TAGS (T): the one chosen marked with a shape, or the shape taken off
-    private func openTags() {
-        guard let entry = current else { return }
-        let picker = ShapePicker(chosen: Kept.tag(of: entry.path))
-        let pick = { [weak self] (shape: String?) in
-            Kept.setTag(entry.path, shape == Kept.tag(of: entry.path) ? nil : shape)
-            self?.closePopup()
-        }
-        picker.onPick = { pick($0) }
-        showPopup(stack([wrapping(entry.name, Fonts.words(22)), divider(), picker], spacing: 24, center: true)) { [weak self] e in
-            switch e.keyCode {
-            case 53: self?.closePopup()
-            case 18, 19, 20, 21, 23: pick(Kept.shapes[[18, 19, 20, 21, 23].firstIndex(of: e.keyCode)!])
-            case 51, 117: Kept.setTag(entry.path, nil); self?.closePopup()
-            default: break
-            }
-            return true
+    /// ⇧↑ / ⇧↓, ⌃Tab: down the column chosen (⇧← the favourites, ⇧→ the items): the favourite folder before or
+    /// after the open one, or the item
+    private func step(_ d: Int, favouritesOnly: Bool = false) {
+        guard favouritesOnly || inFavourites else { return move(d) }
+        let favs = Kept.favouriteEntries().map(\.path)
+        guard !favs.isEmpty else { return }
+        let i = favs.firstIndex(of: cwd)
+        navigate(favs[i.map { ($0 + d + favs.count) % favs.count } ?? (d > 0 ? 0 : favs.count - 1)])
+    }
+
+    /// ⇧← / ⇧→: ⇧↑ / ⇧↓ down the favourites, or down the items (the first favourite opened when none is)
+    private func toColumn(favourites: Bool) {
+        inFavourites = favourites
+        if favourites, !Kept.favouriteEntries().contains(where: { $0.path == cwd }), let first = Kept.favouriteEntries().first {
+            navigate(first.path)
         }
     }
 
@@ -993,13 +1024,17 @@ final class FileView: Flipped {
         ("←", "Back"),
         ("/", "Search"),
         ("C / L", "Columns / List"),
-        ("F", "The folder a favourite, or no more"),
-        ("T, then 1 / 2 / 3 / 4", "Mark it with a shape (again: off)"),
+        ("⇧ ⌘ F", "Full: the lists across the window (Esc back)"),
+        ("F, ⇧ ⌘ D", "The folder a favourite, or no more"),
+        ("⇧ ↑ / ↓, ⌃ Tab", "The favourite before / after (⇧ →: the items instead)"),
+        ("⇧ ← / →", "Favourites / items"),
+        ("⇧ ⌘ ↑ / ↓", "Move the favourite"),
+        ("⌥ ⇧ ⌘ ↑ / ↓", "Move the item (kept)"),
         ("⌃⌘ 1 / 2 / 3 / 4", "Sort by name / kind / date / size (again: the other way)"),
-        ("N", "New folder"),
-        ("I", "Info"),
+        ("N, ⌘ T", "New folder"),
+        ("I, ⇧ ⌘ I", "Info"),
         ("E / right click", "Actions"),
-        ("Backspace", "Move to Trash"),
+        ("Backspace, ⇧ ⌘ ⌫", "Move to Trash"),
     ]
 
     func shortcutGrid(_ list: [(String, String)]) -> NSGridView {
@@ -1156,7 +1191,22 @@ final class FileView: Flipped {
         }
         if typing { return false }
 
+        let cmdShift: NSEvent.ModifierFlags = [.command, .shift]
         switch (e.keyCode, mods) {
+        case (3, cmdShift): if !own { toggleWide() }
+        case (2, cmdShift): toggleFavourite()
+        case (34, cmdShift): if mode == .play { play?.openInfo() } else { openInfo() }
+        case (17, .command): if own && mode == .text { newText() } else if !own { newFolder() } else { return false }
+        case (51, cmdShift): confirmTrash()
+        case (126, .shift): step(-1)
+        case (125, .shift): step(1)
+        case (123, .shift): toColumn(favourites: !Arrange.sidesTraded)
+        case (124, .shift): toColumn(favourites: Arrange.sidesTraded)
+        case (48, .control): step(1, favouritesOnly: true)
+        case (48, [.control, .shift]): step(-1, favouritesOnly: true)
+        case (126, [.command, .option, .shift]): moveItem(-1)
+        case (125, [.command, .option, .shift]): moveItem(1)
+        case (53, []) where wide && search.stringValue.isEmpty: toggleWide()
         case (125, []): move(1)
         case (126, []): move(-1)
         case (124, []): if current?.isDir == true { openEntry() }
@@ -1178,10 +1228,9 @@ final class FileView: Flipped {
         case (34, []): if mode == .play { play?.openInfo() } else { openInfo() }
         case (14, []): openActions()
         case (3, []): toggleFavourite()
-        // ⌘⇧↑ / ⌘⇧↓: the open favourite up or down its column, or the tag whose files are listed down its own
-        case (126, [.command, .shift]): if let t = tagShown { Kept.moveTag(t, -1) } else { Kept.moveFavourite(cwd, -1) }
-        case (125, [.command, .shift]): if let t = tagShown { Kept.moveTag(t, 1) } else { Kept.moveFavourite(cwd, 1) }
-        case (17, []): openTags()
+        // ⌘⇧↑ / ⌘⇧↓: the open favourite up or down its column
+        case (126, [.command, .shift]): Kept.moveFavourite(cwd, -1)
+        case (125, [.command, .shift]): Kept.moveFavourite(cwd, 1)
         case (8, []): setLayout("colm")
         case (37, []): setLayout("list")
         default:
