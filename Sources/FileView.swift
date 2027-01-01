@@ -46,6 +46,13 @@ final class FileView: Flipped {
     let column = ListView.tagged()
     let table = ListView.tagged()
     let preview = Preview()
+    /// COLM: a thin line between the folder and what the chosen one holds
+    private let columnLine: NSView = {
+        let v = NSView()
+        v.wantsLayer = true
+        v.layer?.backgroundColor = NSColor(white: 1, alpha: 0.12).cgColor
+        return v
+    }()
     let search = Field(size: 18, align: .center)
     /// NOVA in FILE: a new folder here (N)
     private let novaFolder = SideButton("NOVA") {}
@@ -139,6 +146,7 @@ final class FileView: Flipped {
         preview.openEntry = { [weak self] e in self?.openFromPreview(e) }
         preview.onPictureSize = { [weak self] size in self?.pictureSize(size) }
         addSubview(preview)
+        addSubview(columnLine)
         novaFolder.action = { [weak self] in self?.newFolder() }
         novaFolder.title = "New folder (N)"
         addSubview(novaFolder)
@@ -836,6 +844,10 @@ final class FileView: Flipped {
             table.frame = NSRect(x: x, y: top, width: w, height: listH)
         }
         preview.windowHeight = H
+        // the line between the two columns, halfway across the gap between them, as tall as the lists
+        columnLine.isHidden = column.isHidden || preview.isHidden || short
+        let gapLeft = column.frame.maxX - 9.6, gapRight = preview.frame.minX + 9.6
+        columnLine.frame = NSRect(x: ((gapLeft + gapRight) / 2).rounded(), y: top, width: 1, height: listH)
 
         // the search: at the bottom, as far from it as the title from the top; in PLAY, at the top (the title)
         let searchW = small ? W - 200 : 360
