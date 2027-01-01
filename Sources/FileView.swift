@@ -811,22 +811,21 @@ final class FileView: Flipped {
         if wide && !own && !small {
             // FULL: from edge to edge, as far in as the title's line is down
             let x: CGFloat = 40, w = W - 80
-            column.frame = NSRect(x: x - 9.6, y: top, width: w * 0.42 + 19.2, height: listH)
-            preview.frame = NSRect(x: x + w * 0.48 - 9.6, y: top, width: w * 0.52 + 19.2, height: listH)
+            halves(edge: x, gap: 28, top: top, height: listH)
             table.frame = NSRect(x: x - 9.6, y: top, width: w + 19.2, height: listH)
             table.columns = [Column(), Column(width: 110, size: 14), Column(width: 220, size: 14)]
             table.columnGap = 24
         } else if small {
-            column.frame = NSRect(x: 40 - 9.6, y: top, width: W / 2 - 50 + 19.2, height: listH)
-            preview.frame = NSRect(x: W / 2 + 10 - 9.6, y: top, width: W / 2 - 50 + 19.2, height: listH)
+            halves(edge: 30, gap: 10, top: top, height: listH)
             let tw = W - 80
             table.frame = NSRect(x: (W - tw) / 2, y: top, width: tw, height: listH)
             table.columns = W < 560 ? [Column(), Column(width: 80, size: 14, align: .center)]
                 : [Column(), Column(width: 80, size: 14, align: .center), Column(width: 150, size: 14)]
             table.columnGap = 16
         } else {
-            column.frame = NSRect(x: W * 0.213 - 9.6, y: top, width: W * 0.26 + 19.2, height: listH)
-            preview.frame = NSRect(x: W * 0.5 - 9.6, y: top, width: W * 0.5 - Spacing.inner(W) + 19.2, height: listH)
+            // each half between the side columns' dashes and the line down the middle, as far from the one as the other
+            let edge = min(favourites.frame.maxX, W - items.frame.minX, Spacing.column(W) + 29)
+            halves(edge: edge, gap: max(28, (W / 2 - edge) * 0.1), top: top, height: listH)
             let tw = min(680, W - 2 * Spacing.inner(W))
             table.frame = NSRect(x: (W - tw) / 2 - 9.6, y: top, width: tw + 19.2, height: listH)
             table.columns = [Column(), Column(width: 110, size: 14), Column(width: 220, size: 14)]
@@ -844,10 +843,9 @@ final class FileView: Flipped {
             table.frame = NSRect(x: x, y: top, width: w, height: listH)
         }
         preview.windowHeight = H
-        // the line between the two columns, halfway across the gap between them, as tall as the lists
+        // the line between the two columns, down the window's middle, as tall as the lists
         columnLine.isHidden = column.isHidden || preview.isHidden || short
-        let gapLeft = column.frame.maxX - 9.6, gapRight = preview.frame.minX + 9.6
-        columnLine.frame = NSRect(x: ((gapLeft + gapRight) / 2).rounded(), y: top, width: 1, height: listH)
+        columnLine.frame = NSRect(x: (W / 2).rounded(), y: top, width: 1, height: listH)
 
         // the search: at the bottom, as far from it as the title from the top; in PLAY, at the top (the title)
         let searchW = small ? W - 200 : 360
@@ -857,6 +855,14 @@ final class FileView: Flipped {
             : NSRect(x: (W - searchW) / 2, y: small ? H - 8 - 32 : Spacing.footLine(H) - 16, width: searchW, height: 32)
 
         popup?.frame = bounds
+    }
+
+    /// COLM's two halves: the folder from `edge` to the middle, what the chosen one holds from the middle to as
+    /// far from the right, each `gap` clear of the middle and of its edge (their frames 9.6 wider each side, as the lists')
+    private func halves(edge: CGFloat, gap: CGFloat, top: CGFloat, height: CGFloat) {
+        let w = max(0, W / 2 - edge - 2 * gap)
+        column.frame = NSRect(x: edge + gap - 9.6, y: top, width: w + 19.2, height: height)
+        preview.frame = NSRect(x: W / 2 + gap - 9.6, y: top, width: w + 19.2, height: height)
     }
 
     // ── favourites and tags ──
