@@ -46,14 +46,8 @@ final class FileView: Flipped {
     let column = ListView.tagged()
     let table = ListView.tagged()
     let preview = Preview()
-    /// COLM: a thin line between the folder and what the chosen one holds
-    private let columnLine: NSView = {
-        let v = NSView()
-        v.wantsLayer = true
-        // as the side columns' dashes: 2 points, as bright as one not chosen
-        v.layer?.backgroundColor = NSColor(white: 1, alpha: 0.25).cgColor
-        return v
-    }()
+    /// COLM: the line between the folder and what the chosen one holds, in the middle until it is moved
+    private let columnLine = ColumnLine(key: "columnLine", plain: 0.5)
     let search = Field(size: 18, align: .center)
     /// NOVA in FILE: a new folder here (N)
     private let novaFolder = SideButton("NOVA") {}
@@ -147,6 +141,7 @@ final class FileView: Flipped {
         preview.openEntry = { [weak self] e in self?.openFromPreview(e) }
         preview.onPictureSize = { [weak self] size in self?.pictureSize(size) }
         addSubview(preview)
+        columnLine.onMove = { [weak self] in self?.needsLayout = true }
         addSubview(columnLine)
         novaFolder.action = { [weak self] in self?.newFolder() }
         novaFolder.title = "New folder (N)"
@@ -844,9 +839,8 @@ final class FileView: Flipped {
             table.frame = NSRect(x: x, y: top, width: w, height: listH)
         }
         preview.windowHeight = H
-        // the line between the two columns, down the window's middle, as tall as the lists
+        // the line between the two columns (placed by halves()), as tall as the lists
         columnLine.isHidden = column.isHidden || preview.isHidden || short
-        columnLine.frame = NSRect(x: (W / 2).rounded() - 1, y: top, width: 2, height: listH)
 
         // the search: at the bottom, as far from it as the title from the top; in PLAY, at the top (the title)
         let searchW = small ? W - 200 : 360
@@ -861,12 +855,15 @@ final class FileView: Flipped {
     /// COLM's two halves: the folder's names from `edge` to the middle, what the chosen one holds from the middle to
     /// as far from the right, each `gap` clear of the middle and of its edge, the two mirrored on the line
     private func halves(edge: CGFloat, gap: CGFloat, top: CGFloat, height: CGFloat) {
-        let w = max(0, W / 2 - edge - 2 * gap)
+        // the line where it was moved to (the middle at first), each side at least 140 points
+        let line = columnLine.x(W, from: edge, to: W - edge, least: 2 * gap + 140)
+        columnLine.place(x: line, top: top, height: height)
+        let left = max(0, line - edge - 2 * gap), right = max(0, W - edge - line - 2 * gap)
         // the list draws its names pad.width in from its own frame, which it moves inset - gutter from where it is placed
         let inLeft = column.pad.width - column.gutter + column.inset, inRight = column.pad.width
-        column.frame = NSRect(x: edge + gap - inLeft, y: top, width: w + inLeft + inRight, height: height)
+        column.frame = NSRect(x: edge + gap - inLeft, y: top, width: left + inLeft + inRight, height: height)
         // what is shown keeps 9.6 in from its frame
-        preview.frame = NSRect(x: W / 2 + gap - 9.6, y: top, width: w + 19.2, height: height)
+        preview.frame = NSRect(x: line + gap - 9.6, y: top, width: right + 19.2, height: height)
     }
 
     // ── favourites and tags ──
@@ -1181,6 +1178,11 @@ final class FileView: Flipped {
         if popup != nil {
             if let keys = popupKeys, keys(e) { return true }
             return !(window?.firstResponder is NSTextView)
+        }
+        // ⌃⇧← / ⌃⇧→: the line between the columns moved
+        if mods == [.control, .shift], e.keyCode == 123 || e.keyCode == 124, !columnLine.isHidden {
+            columnLine.nudge(e.keyCode == 123 ? -1 : 1)
+            return true
         }
         if let reader { return reader.key(e) }
         if let video { return video.key(e) }
