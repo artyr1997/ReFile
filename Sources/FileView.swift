@@ -858,11 +858,14 @@ final class FileView: Flipped {
         popup?.frame = bounds
     }
 
-    /// COLM's two halves: the folder from `edge` to the middle, what the chosen one holds from the middle to as
-    /// far from the right, each `gap` clear of the middle and of its edge (their frames 9.6 wider each side, as the lists')
+    /// COLM's two halves: the folder's names from `edge` to the middle, what the chosen one holds from the middle to
+    /// as far from the right, each `gap` clear of the middle and of its edge, the two mirrored on the line
     private func halves(edge: CGFloat, gap: CGFloat, top: CGFloat, height: CGFloat) {
         let w = max(0, W / 2 - edge - 2 * gap)
-        column.frame = NSRect(x: edge + gap - 9.6, y: top, width: w + 19.2, height: height)
+        // the list draws its names pad.width in from its own frame, which it moves inset - gutter from where it is placed
+        let inLeft = column.pad.width - column.gutter + column.inset, inRight = column.pad.width
+        column.frame = NSRect(x: edge + gap - inLeft, y: top, width: w + inLeft + inRight, height: height)
+        // what is shown keeps 9.6 in from its frame
         preview.frame = NSRect(x: W / 2 + gap - 9.6, y: top, width: w + 19.2, height: height)
     }
 
