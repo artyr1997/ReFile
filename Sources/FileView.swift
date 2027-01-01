@@ -50,7 +50,8 @@ final class FileView: Flipped {
     private let columnLine: NSView = {
         let v = NSView()
         v.wantsLayer = true
-        v.layer?.backgroundColor = NSColor(white: 1, alpha: 0.12).cgColor
+        // as the side columns' dashes: 2 points, as bright as one not chosen
+        v.layer?.backgroundColor = NSColor(white: 1, alpha: 0.25).cgColor
         return v
     }()
     let search = Field(size: 18, align: .center)
@@ -845,7 +846,7 @@ final class FileView: Flipped {
         preview.windowHeight = H
         // the line between the two columns, down the window's middle, as tall as the lists
         columnLine.isHidden = column.isHidden || preview.isHidden || short
-        columnLine.frame = NSRect(x: (W / 2).rounded(), y: top, width: 1, height: listH)
+        columnLine.frame = NSRect(x: (W / 2).rounded() - 1, y: top, width: 2, height: listH)
 
         // the search: at the bottom, as far from it as the title from the top; in PLAY, at the top (the title)
         let searchW = small ? W - 200 : 360
