@@ -812,7 +812,8 @@ final class FileView: Flipped {
             table.columns = [Column(), Column(width: 110, size: 14), Column(width: 220, size: 14)]
             table.columnGap = 24
         } else if small {
-            halves(edge: 30, gap: 10, top: top, height: listH)
+            // a small window: the sides 40 in from the window's edges as before, 28 clear of the line (not 10: too near it)
+            halves(edge: 12, gap: 28, top: top, height: listH)
             let tw = W - 80
             table.frame = NSRect(x: (W - tw) / 2, y: top, width: tw, height: listH)
             table.columns = W < 560 ? [Column(), Column(width: 80, size: 14, align: .center)]
